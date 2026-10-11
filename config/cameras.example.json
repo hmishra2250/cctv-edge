@@ -1,0 +1,8 @@
+{
+  "cameras": [
+    { "id": "camera_1", "name": "Camera 1", "channel": 1, "host": "192.0.2.11" },
+    { "id": "camera_2", "name": "Camera 2", "channel": 2, "host": "192.0.2.12" },
+    { "id": "camera_3", "name": "Camera 3", "channel": 3, "host": "192.0.2.13" },
+    { "id": "camera_4", "name": "Camera 4", "channel": 4, "host": "192.0.2.14" }
+  ]
+}

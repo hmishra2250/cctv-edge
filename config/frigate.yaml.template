@@ -1,0 +1,131 @@
+# Render with ./scripts/prepare-config.sh. Detection reads each camera's main
+# stream, scaled down to 640x360 on the GPU; continuous, full-resolution
+# recording stays on the NVR.
+version: "0.17-0"
+
+mqtt:
+  enabled: false
+
+# Keep event/review metadata beside the persisted media. Frigate's default
+# /config/frigate.db lives in the container in this deployment and would be
+# discarded whenever the service is recreated.
+database:
+  path: /media/frigate/frigate.db
+
+# Keep inference off the host CPU. YOLOv9-tiny is materially more accurate
+# than Frigate's bundled SSDLite MobileNet model, especially for small and
+# low-contrast people, while remaining fast enough for this Intel iGPU.
+# Generate the ignored local model artifact with scripts/prepare-model.sh.
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  model_type: yolo-generic
+  width: 320
+  height: 320
+  input_tensor: nchw
+  input_dtype: float
+  input_pixel_format: rgb
+  path: /media/frigate/model_cache/yolov9-t-320.onnx
+  labelmap_path: /labelmap/coco-80.txt
+
+# Camera streams are H.265. Frigate consumes the raw go2rtc aliases and
+# decodes them on the Intel iGPU, avoiding one CPU H.265-to-H.264 transcoder
+# per camera that is only needed for browser compatibility.
+ffmpeg:
+  hwaccel_args: preset-intel-qsv-h265
+
+# GPU telemetry requires host-wide PERFMON permission. Detection and QSV do
+# not; leave the optional poller off rather than granting extra privileges or
+# emitting a recurring permission error.
+telemetry:
+  stats:
+    intel_gpu_stats: false
+
+# Retain only event evidence locally. The NVR remains the continuous archive.
+record:
+  enabled: true
+  continuous:
+    days: 0
+  motion:
+    days: 0
+  alerts:
+    pre_capture: 5
+    post_capture: 10
+    retain:
+      # Short source buffer only. The evidence exporter retains the selected,
+      # browser-compatible H.264 clip for 30 days by default.
+      days: 3
+      mode: motion
+  detections:
+    pre_capture: 5
+    post_capture: 10
+    retain:
+      days: 3
+      mode: motion
+
+snapshots:
+  enabled: true
+  # Event evidence is intentionally kept at high JPEG quality while the NVR
+  # remains the continuous archive. clean_copy gives the app an unannotated
+  # full-frame image instead of Frigate's small search thumbnail.
+  clean_copy: true
+  quality: 95
+  bounding_box: true
+  retain:
+    default: 3
+
+review:
+  alerts:
+    labels: [person, car, motorcycle]
+
+# COCO YOLO scores are calibrated lower than the bundled SSD scores. These
+# values admit a candidate early enough for multi-frame tracking while still
+# requiring repeated evidence before an event becomes a true positive. Live
+# night validation scored a real person at 0.75 and a false positive at
+# 0.506, so the event threshold sits above that false-positive band without
+# discarding the real detection.
+objects:
+  track: [person, car, motorcycle]
+  filters:
+    person:
+      min_score: 0.35
+      threshold: 0.55
+    car: &night_vehicle_filter
+      min_score: 0.35
+      threshold: 0.55
+    motorcycle: *night_vehicle_filter
+
+# Applies to every camera. One main-stream connection provides both the
+# original 1080p record packets and a QSV-downscaled detector frame, so only
+# short event evidence is kept locally; continuous video remains on the NVR.
+# Three inference frames per second is enough for walking people and normal
+# vehicle traffic on an Intel iGPU.
+detect:
+  enabled: true
+  width: 640
+  height: 360
+  fps: 3
+
+# scripts/prepare-config.sh writes one block per camera in config/cameras.json
+# here. To add per-camera Frigate settings, put them under that camera's
+# "frigate" key in config/cameras.json and they are copied into its block.
+# For example, a mask that stops person detection in one area of the frame
+# (coordinates are fractions of the frame width and height, from 0 to 1; draw
+# the area in Frigate's mask editor to get them):
+#
+#   "frigate": {
+#     "objects": {
+#       "filters": {
+#         "person": {
+#           "min_score": 0.35,
+#           "threshold": 0.55,
+#           "mask": "x1,y1,x2,y2,x3,y3,x4,y4"
+#         }
+#       }
+#     }
+#   }
+cameras:
+  # @cameras:frigate

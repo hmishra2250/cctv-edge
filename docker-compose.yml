@@ -1,0 +1,100 @@
+name: cctv-edge
+
+services:
+  app:
+    build:
+      context: ./apps/web
+    environment:
+      NODE_ENV: production
+      APP_USERNAME: ${APP_USERNAME:?copy .env.example to .env}
+      APP_PASSWORD: ${APP_PASSWORD:?copy .env.example to .env}
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:?copy .env.example to .env}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+      CCTV_USERNAME: ${CCTV_USERNAME:?copy .env.example to .env}
+      CCTV_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
+      NVR_HOST: ${NVR_HOST:?copy .env.example to .env}
+      NVR_USERNAME: ${NVR_USERNAME:-}
+      NVR_PASSWORD: ${NVR_PASSWORD:-}
+      GO2RTC_INTERNAL_URL: http://go2rtc:1984
+      FRIGATE_INTERNAL_URL: http://frigate:5000
+      BACKFILL_QUEUE_DIR: /data/backfill
+      CAMERAS_FILE: /config/cameras.json
+      TIME_ZONE: ${TIME_ZONE:-UTC}
+    volumes:
+      # Camera ids and display names generated from config/cameras.json.
+      - ./config/generated/cameras.json:/config/cameras.json:ro
+      # The web process can submit bounded jobs, while a host-side worker owns
+      # Docker lifecycle control. Do not mount the Docker socket into the app.
+      - ./data/backfill:/data/backfill
+    ports:
+      - "${APP_PORT:-3100}:3000"
+    depends_on:
+      go2rtc:
+        condition: service_started
+      frigate:
+        condition: service_started
+    restart: unless-stopped
+    networks: [edge]
+
+  go2rtc:
+    image: alexxit/go2rtc:1.9.9
+    command: ["go2rtc", "-config", "/config/go2rtc.yaml"]
+    volumes:
+      # Playback sessions are registered dynamically. Keep this service bound
+      # to loopback and do not expose the go2rtc admin API through a tunnel.
+      - ./config/generated/go2rtc.yaml:/config/go2rtc.yaml
+    ports:
+      - "127.0.0.1:1984:1984"
+      - "127.0.0.1:8555:8555/tcp"
+      - "127.0.0.1:8555:8555/udp"
+    restart: unless-stopped
+    networks: [edge]
+
+  frigate:
+    # Pinned to the release the config templates target (version 0.17-0).
+    # Change the templates' version and this tag together when upgrading.
+    image: ghcr.io/blakeblackshear/frigate:0.17.2
+    depends_on:
+      go2rtc:
+        condition: service_started
+    # Eight 640x360 detector frame buffers need more shared memory than the
+    # original 352x288 substreams; recordings themselves remain stream-copy.
+    shm_size: "512mb"
+    devices:
+      # Intel iGPU (PCI 0000:00:02.0). Map only its render node so the NVIDIA
+      # dGPU remains powered down and unavailable to this container.
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    volumes:
+      # Frigate checks writability before it checks the declared schema
+      # version. Keep the generated (gitignored) file writable so healthy
+      # starts do not emit a false migration error.
+      - ./config/generated/frigate.yaml:/config/config.yml
+      - ./data/frigate:/media/frigate
+    environment:
+      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
+    restart: unless-stopped
+    networks: [edge]
+
+  # One-shot archive backfill. This reads bounded NVR playback URLs rather
+  # than live camera producers and keeps all metadata/media separate from the
+  # live detector. scripts/start-night-replay.sh schedules its stop after
+  # the source interval has elapsed so Frigate cannot loop the archive.
+  frigate-night-replay:
+    profiles: [night-replay]
+    image: ghcr.io/blakeblackshear/frigate:0.17.2
+    shm_size: "512mb"
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    volumes:
+      - ./config/generated/frigate-night-replay.yaml:/config/config.yml
+      - ./data/frigate-night-replay:/media/frigate
+      - ./data/frigate-night-replay/input:/input:ro
+      - ./data/frigate/model_cache:/models:ro
+    environment:
+      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
+    restart: "no"
+    networks: [edge]
+
+networks:
+  edge:
+    driver: bridge

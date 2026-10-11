@@ -1,0 +1,87 @@
+# One-shot high-resolution processing of a bounded NVR archive interval.
+version: "0.17-0"
+
+mqtt:
+  enabled: false
+
+database:
+  path: /media/frigate/frigate.db
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  model_type: yolo-generic
+  width: 320
+  height: 320
+  input_tensor: nchw
+  input_dtype: float
+  input_pixel_format: rgb
+  path: /models/yolov9-t-320.onnx
+  labelmap_path: /labelmap/coco-80.txt
+
+# Archive files from this recorder are not always accepted by Intel's QSV
+# decoder (some DAV segments expose unusual dimensions/headers). Detection is
+# still GPU-accelerated through OpenVINO; software video decode makes replay
+# reliable without bringing the CPU detector bottleneck back.
+ffmpeg:
+  hwaccel_args: []
+
+telemetry:
+  stats:
+    intel_gpu_stats: false
+
+record:
+  enabled: true
+  continuous:
+    days: 0
+  motion:
+    days: 0
+  alerts:
+    pre_capture: 5
+    post_capture: 10
+    retain:
+      days: 2
+      mode: motion
+  detections:
+    pre_capture: 5
+    post_capture: 10
+    retain:
+      days: 2
+      mode: motion
+
+snapshots:
+  enabled: true
+  bounding_box: true
+  retain:
+    default: 2
+
+review:
+  alerts:
+    labels: [person, car, motorcycle]
+
+objects:
+  track: [person, car, motorcycle]
+  filters:
+    person:
+      min_score: 0.35
+      threshold: 0.55
+    car: &vehicle_filter
+      min_score: 0.35
+      threshold: 0.55
+    motorcycle: *vehicle_filter
+
+# Two frames per second keeps a full multi-camera backfill sustainable while
+# retaining multiple observations of a normally walking person.
+detect:
+  enabled: true
+  width: 640
+  height: 360
+  fps: 2
+
+# scripts/start-night-replay.sh writes one <id>_replay block per camera in
+# config/cameras.json here. Cameras that are not part of the job are disabled.
+cameras:
+  # @cameras:replay

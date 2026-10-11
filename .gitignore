@@ -1,0 +1,34 @@
+# Local credentials, generated service config, and camera media
+.env
+.env.*
+!.env.example
+/config/generated/
+/config/cameras.json
+/data/
+/recordings/
+/snapshots/
+*.mp4
+*.mkv
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.dav
+*.onnx
+*.pt
+*.db
+
+# JavaScript / Next.js
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Python workers
+__pycache__/
+*.py[cod]
+
+# Local tools
+.DS_Store
+.vscode/

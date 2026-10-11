@@ -1,0 +1,21 @@
+api:
+  listen: ":1984"
+rtsp:
+  listen: ":8554"
+webrtc:
+  listen: ":8555"
+  candidates:
+    - 127.0.0.1:8555
+
+ffmpeg:
+  # Security-camera microphones can expose a valid but nearly inaudible PCMA
+  # signal. Apply measured gain only to the browser audio transcode; raw camera
+  # and NVR streams remain untouched.
+  audio_gain_20db: "-af volume=20dB"
+
+# scripts/prepare-config.sh writes four streams per camera in
+# config/cameras.json here: <id>_low_src and <id>_high_src read the camera's
+# substream and main stream; <id>_low and <id>_high are H.264 versions for
+# the browser.
+streams:
+  # @cameras:go2rtc
