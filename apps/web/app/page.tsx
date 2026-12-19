@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { siteWifi } from "@/lib/site-wifi";
 import { Dashboard } from "@/components/dashboard";
 import { discoverCameras } from "@/lib/discovery";
 import { provisionLiveStreams } from "@/lib/live-streams";
@@ -16,5 +17,5 @@ export default async function DashboardPage() {
     console.error("Live stream provisioning failed", error instanceof Error ? error.message : error);
     return discovered;
   });
-  return <Dashboard cameras={cameras} today={today} initialSeconds={initialSeconds} timeZone={timeZone} />;
+  return <Dashboard initialWifi={await siteWifi()} cameras={cameras} today={today} initialSeconds={initialSeconds} timeZone={timeZone} />;
 }

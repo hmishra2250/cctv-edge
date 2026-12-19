@@ -38,6 +38,7 @@ def main():
         "APP_SESSION_SECRET": secrets.token_urlsafe(40), "GATEWAY_READ_ONLY": "true",
         "GO2RTC_INTERNAL_URL": gateway, "CAMERAS_FILE": str(labels),
         "TIME_ZONE": config.get("TIME_ZONE") or "Asia/Kolkata",
+        "SITE_EXPECTED_SSID": os.environ.get("SITE_EXPECTED_SSID", ""),
         "EDGE_LOCAL_SUMMARY": os.environ.get("EDGE_LOCAL_SUMMARY", "false"),
         "NODE_ENV": "production", "NEXT_TELEMETRY_DISABLED": "1",
         "BACKFILL_QUEUE_DIR": str(state / "queue"), "HOSTNAME": "127.0.0.1", "PORT": "3188",

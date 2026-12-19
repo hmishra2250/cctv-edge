@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { liveStreamPath } from "@/lib/live-stream-url";
 
-export function LivePlayer({ cameraId, stream, title, revision = 0, hasAudio = false }: { cameraId: string; stream: string; title: string; revision?: number; hasAudio?: boolean }) {
+export function LivePlayer({ cameraId, stream, title, revision = 0, hasAudio = false, paused = false }: { paused?: boolean; cameraId: string; stream: string; title: string; revision?: number; hasAudio?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [foreground, setForeground] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<"loading" | "playing" | "error">("loading");
   const source = liveStreamPath(cameraId, stream, revision + attempt);
-  const active = visible && foreground;
+  const active = visible && foreground && !paused;
 
   useEffect(() => {
     const update = () => setForeground(document.visibilityState === "visible");
@@ -41,7 +41,7 @@ export function LivePlayer({ cameraId, stream, title, revision = 0, hasAudio = f
       onError={() => setStatus("error")}
     />}
     {(!active || status !== "playing") && <div className={`stream-status ${status}`} role="status" aria-live="polite">
-      <span>{!active ? "Video paused while out of view" : status === "error" ? "Video unavailable" : "Connecting to camera…"}</span>
+      <span>{paused ? "Waiting for camera network" : !active ? "Video paused while out of view" : status === "error" ? "Video unavailable" : "Connecting to camera…"}</span>
       {active && status === "error" && <><small>Check the camera connection or try SD.</small><button type="button" onClick={() => setAttempt((value) => value + 1)}>Reconnect video</button></>}
     </div>}
   </div>;

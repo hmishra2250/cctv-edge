@@ -1,3 +1,4 @@
+import { siteWifi } from "@/lib/site-wifi";
 import { NextResponse, type NextRequest } from "next/server";
 import { authenticated } from "@/lib/session";
 import { discoveredCamera } from "@/lib/discovery";
@@ -13,6 +14,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const isPlaybackStream = stream?.startsWith(`playback_${camera}_`) && /^[a-zA-Z0-9_-]+$/.test(stream);
   if (!await discoveredCamera(camera) || route !== "api/stream.mp4" || !stream || (!allowedStreams.has(stream) && !isPlaybackStream)) {
     return NextResponse.json({ error: "Unknown stream" }, { status: 404 });
+  }
+  const wifi = await siteWifi();
+  if (wifi === "mismatch" || wifi === "unconfirmed") {
+    return NextResponse.json({ error: "Camera network unavailable", wifi }, { status: 503 });
   }
   const base = process.env.GO2RTC_INTERNAL_URL;
   if (!base) return NextResponse.json({ error: "Camera gateway is not configured", mode: "fixture" }, { status: 503 });

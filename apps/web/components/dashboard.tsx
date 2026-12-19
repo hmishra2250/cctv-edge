@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SiteWifi } from "@/lib/site-wifi";
 import type { Camera } from "@/lib/cameras";
 import { MobileStatus } from "@/components/mobile-status";
 import { LivePlayer } from "@/components/live-player";
@@ -78,7 +79,34 @@ function currentSeconds(timeZone: string) {
   return zonedSecondOfDay(Date.now(), timeZone);
 }
 
-export function Dashboard({ cameras, today, initialSeconds, timeZone }: { cameras: Camera[]; today: string; initialSeconds: number; timeZone: string }) {
+export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWifi }: { initialWifi: SiteWifi; cameras: Camera[]; today: string; initialSeconds: number; timeZone: string }) {
+  const [wifi, setWifi] = useState(initialWifi);
+  const paused = wifi === "mismatch" || wifi === "unconfirmed";
+  useEffect(() => {
+    if (initialWifi === "disabled") return;
+    let disposed = false;
+    let pending = false;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(6500) });
+        const state = res.ok ? (await res.json()).wifi : null;
+        if (!disposed) setWifi(state === "matched" || state === "mismatch" ? state : "unconfirmed");
+      } catch {
+        if (!disposed) setWifi("unconfirmed");
+      } finally { pending = false; }
+    }
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [initialWifi]);
   const [cameraList, setCameraList] = useState(cameras);
   const [view, setView] = useState<AppView>("monitor");
   const [cameraId, setCameraId] = useState(() => cameras[0].id);
@@ -348,6 +376,10 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
     </header>
 
     <MobileStatus />
+    {paused && <p className="connection-banner" role="status">
+      {wifi === "mismatch" ? "The camera server is on a different Wi-Fi network." : "The camera server’s Wi-Fi connection could not be verified."}
+      {" "}Video is paused. The console checks again every 30 seconds.
+    </p>}
 
     {view === "monitor" && <section className="workspace">
       <div className="viewer-column">
@@ -372,12 +404,12 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
 
         {layoutMode === "grid" ? <div className={`video-grid count-${visibleGridCameras.length}`}>
           {gridCameras.length > 0 ? visibleGridCameras.map((item) => <article className="grid-camera" key={item.id}>
-            <LivePlayer cameraId={item.id} stream={`${item.id}_${quality}`} title={item.name} revision={revision} hasAudio={item.audio?.live} />
-            <div className="grid-camera-label"><span><i /> Live</span><strong>{item.name}</strong><small>CH {String(item.channel).padStart(2, "0")}{item.audio?.live ? " · AUDIO" : ""}</small></div>
+            <LivePlayer paused={paused} cameraId={item.id} stream={`${item.id}_${quality}`} title={item.name} revision={revision} hasAudio={item.audio?.live} />
+            <div className="grid-camera-label"><span>{paused ? "Paused" : quality === "low" ? "SD" : "HD"}</span><strong>{item.name}</strong><small>CH {String(item.channel).padStart(2, "0")}{item.audio?.live ? " · AUDIO" : ""}</small></div>
             <button className="grid-focus" type="button" onClick={() => changeCamera(item.id)} aria-label={`Open ${item.name} in single view`}>↗</button>
           </article>) : <div className="empty-grid"><strong>No cameras selected</strong><span>Choose cameras from the list or select all.</span></div>}
         </div> : <div className="video-stage">
-          {stream ? <LivePlayer cameraId={camera.id} stream={stream} title={camera.name} revision={revision} hasAudio={mode === "live" ? camera.audio?.live : playbackHasAudio} /> : <div className="video-loading">Preparing playback…</div>}
+          {stream ? <LivePlayer paused={paused} cameraId={camera.id} stream={stream} title={camera.name} revision={revision} hasAudio={mode === "live" ? camera.audio?.live : playbackHasAudio} /> : <div className="video-loading">Preparing playback…</div>}
           <div className="video-badge">{mode === "live" ? "LIVE" : `${date} · ${clock(playhead, true)}`}</div>
         </div>}
 
