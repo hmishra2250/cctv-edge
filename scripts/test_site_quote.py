@@ -8,7 +8,8 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 from plan_site import Site, plan
-from site_quote import DEFAULTS, Handler, calculate, render, values_from_form
+from site_quote import DEFAULTS, Handler, calculate, render, values_from_form, compare_paste, bounded_numeric
+from compare_recorders import COLUMNS
 
 
 class QuoteTests(unittest.TestCase):
@@ -93,6 +94,44 @@ class QuoteTests(unittest.TestCase):
         self.assertIn('@media print', html)
 
 
+class VendorPasteTests(unittest.TestCase):
+    csv = ','.join(COLUMNS) + '\nFictional,16,100,100,2,4,10000,5000\n'
+
+    def test_shared_allocator_and_escaped_paste(self):
+        values = dict(DEFAULTS, cameras='15', retention_days='14', vendor_csv=self.csv)
+        result = compare_paste(values)
+        self.assertEqual(result['ranked'][0]['total_inr'], '20000')
+        self.assertEqual(result['ranked'][0]['units'], 1)
+        self.assertEqual(result['ranked'][0]['disks'], 2)
+        bad_name = self.csv.replace('Fictional', '</textarea><img src=x>')
+        values['vendor_csv'] = bad_name
+        html = render(values, calculate(values), comparison=compare_paste(values))
+        self.assertNotIn('<img src=x>', html)
+        self.assertIn('&lt;img', html)
+        self.assertIn('₹20,000.00', html)
+        self.assertIn('Independent comparison for continuous video', html)
+
+    def test_work_limits_apply_only_to_optional_comparison(self):
+        for changes in ({'cameras': '513'}, {'vendor_csv': 'x' * 8193},
+                        {'vendor_csv': self.csv +
+                         ('Fictional,16,100,100,2,4,10000,5000\n' * 8)},
+                        {'retention_days': '1e999'}):
+            with self.assertRaises(ValueError):
+                compare_paste({**DEFAULTS, 'vendor_csv': self.csv, **changes})
+        self.assertIsNone(compare_paste(dict(DEFAULTS, cameras='2000')))
+        self.assertEqual(calculate(dict(DEFAULTS, cameras='2000'))['cameras'], 2000)
+
+    def test_bad_specs_and_unpriced_rows_are_reported(self):
+        data = self.csv + 'MissingPrice,16,100,100,2,4,,5000\nHugeExponent,16,1e999,100,2,4,10000,5000\n'
+        report = compare_paste(dict(DEFAULTS, vendor_csv=data))
+        self.assertEqual(len(report['ranked']), 1)
+        self.assertEqual(len(report['excluded']), 2)
+        for token in ('1e100', '1e-7', '0.0000001', 'nan', '-1', '2' * 33, '1000000001'):
+            with self.assertRaises(ValueError):
+                bounded_numeric(token)
+
+
+
 class HTTPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -113,6 +152,18 @@ class HTTPTests(unittest.TestCase):
             self.assertIn('Calculate estimate', response.read().decode())
         with urllib.request.urlopen(self.url, data=b'cameras=16&compute_inr=25000') as response:
             self.assertIn('₹40,120', response.read().decode())
+
+    def test_web_comparison_errors_preserve_main_plan(self):
+        values = dict(DEFAULTS, cameras='600', vendor_csv=VendorPasteTests.csv)
+        request = urllib.parse.urlencode(values).encode()
+        with urllib.request.urlopen(self.url, data=request) as response:
+            html = response.read().decode()
+        self.assertIn('id="result"', html)
+        self.assertIn('Vendor comparison needs attention', html)
+        self.assertIn('supports up to 512 cameras', html)
+        values.update(cameras='15', retention_days='14')
+        with urllib.request.urlopen(self.url, data=urllib.parse.urlencode(values).encode()) as response:
+            self.assertIn('₹20,000.00', response.read().decode())
 
     def test_foreign_origin_and_host_rejected(self):
         for headers in ({'Origin': 'https://foreign.example'}, {'Host': 'foreign.example'}):

@@ -10,6 +10,10 @@ Open `http://127.0.0.1:8765` on the same computer. Enter any positive whole numb
 
 The tool works without internet access. It uses Python's standard library, contains its styles and script, and loads no external resources. It binds only to loopback. Stop it with Ctrl+C. `--port 0` chooses an available local port and prints its URL. A browser must stay connected to this local Python process to recalculate.
 
+## When the site needs new recording hardware
+
+Download the [supplier CSV template](vendor-template.csv) and keep only relevant alternatives. The eight examples use [published ratings](recorder-options.md). Replace them with usable limits after reserves. Blank recording limits need separate confirmation from the supplier. Fill in compatible disk capacity and current unit prices in INR before [comparing complete recorder and disk packages](compare-recorders.md). The template deliberately prices nothing by default. Count each expense only once when combining the selected package with installation and analytics costs.
+
 ## What enters a quotation
 
 The camera field is editable for counts such as 1, 129, 257 or 425. Its example suggestions are 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96 and 128. Suggestions do not limit the camera count or select a recorder tier.

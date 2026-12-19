@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Local CCTV quotation form backed by plan_site, without external services."""
 import argparse
+import csv
+from decimal import Decimal, InvalidOperation
+import io
+import re
+import threading
 from dataclasses import asdict
 from datetime import datetime
 from html import escape
@@ -8,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 from plan_site import Site, plan
+from compare_recorders import COLUMNS, Recorder, compare, number
 
 # Labels and form constraints only. Calculations and validation live in plan_site.
 FIELDS = (
@@ -32,6 +38,11 @@ INTEGERS = {'recorder_channels', 'cameras_per_node'}
 PRESETS = (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128)
 DEFAULTS = {k: '' if v is None else str(v) for k, v in asdict(Site()).items()}
 DEFAULTS['site_name'] = ''
+DEFAULTS['vendor_csv'] = ''
+COMPARE_LOCK = threading.BoundedSemaphore(1)
+MAX_VENDOR_BYTES = 8192
+MAX_VENDOR_ROWS = 8
+MAX_COMPARE_CAMERAS = 512
 
 
 def values_from_form(body):
@@ -54,7 +65,95 @@ def calculate(values):
     return plan(Site(**kwargs))
 
 
-def render(values=None, result=None, error=None):
+def bounded_numeric(text):
+    """Validate before Decimal/Fraction construction and integer allocation."""
+    token = text.strip()
+    if len(token) > 32 or not re.fullmatch(r'[+]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,2})?', token):
+        raise ValueError('Comparison numbers need at most 32 characters and a decimal exponent from -6 to 6.')
+    if 'e' in token.lower() and abs(int(token.lower().split('e')[1])) > 6:
+        raise ValueError('Comparison decimal exponents must be between -6 and 6.')
+    value = Decimal(token)
+    if value > Decimal('1000000000') or value.as_tuple().exponent < -6:
+        raise ValueError('Comparison numbers must be at most one billion with at most six decimal places.')
+    return token
+
+
+def compare_paste(values):
+    text = values.get('vendor_csv', '').strip()
+    if not text:
+        return None
+    if len(text.encode('utf-8')) > MAX_VENDOR_BYTES:
+        raise ValueError('Vendor CSV is limited to 8 KiB. Use the CLI for a larger comparison.')
+    cameras = int(values['cameras'])
+    if cameras > MAX_COMPARE_CAMERAS:
+        raise ValueError('Web vendor comparison supports up to 512 cameras. The site estimate remains available. Use the CLI for larger packages.')
+    if cameras <= 0:
+        raise ValueError('Camera count must be positive.')
+    for name in ('bitrate_mbps', 'peak_mbps', 'retention_days', 'free_fraction'):
+        if values[name] != '':
+            bounded_numeric(values[name])
+    reader = csv.DictReader(io.StringIO(text, newline=''))
+    if set(reader.fieldnames or ()) != set(COLUMNS) or len(reader.fieldnames) != len(COLUMNS):
+        raise ValueError('CSV columns must be ' + ', '.join(COLUMNS))
+    vendors, excluded = [], []
+    for index, row in enumerate(reader, 1):
+        if index > MAX_VENDOR_ROWS:
+            raise ValueError('Web vendor comparison supports at most eight option rows. Use the CLI for more.')
+        sku = (row.get('sku') or '').strip()
+        try:
+            if None in row or any(row.get(key) is None for key in COLUMNS):
+                raise ValueError('Row has the wrong number of fields.')
+            if not sku or len(sku) > 120 or any(ord(char) < 32 for char in sku):
+                raise ValueError('SKU must contain 1 to 120 printable characters.')
+            if not row['recorder_inr'].strip() or not row['disk_inr'].strip():
+                raise ValueError('Unpriced option excluded.')
+            vendors.append(Recorder(sku, **{
+                key: number(bounded_numeric(row[key]), integer=key in {'channels', 'bays'},
+                            price=key in {'recorder_inr', 'disk_inr'})
+                for key in COLUMNS if key != 'sku'}))
+        except (ValueError, InvalidOperation, TypeError) as error:
+            excluded.append({'row': index + 1, 'sku': sku, 'reason': str(error)})
+    if not COMPARE_LOCK.acquire(blocking=False):
+        raise ValueError('Another vendor comparison is running. Calculate again after it finishes.')
+    try:
+        shared = plan(Site(cameras=1, bitrate_mbps=float(values['bitrate_mbps']),
+                           retention_days=float(values['retention_days']),
+                           free_fraction=float(values['free_fraction']), reuse_nvr=True, compute_inr=0))
+        if float(values['retention_days']) <= 0:
+            raise ValueError('Vendor comparison requires a positive continuous retention horizon.')
+        peak = float(values['peak_mbps'] or values['bitrate_mbps'])
+        options = [compare(item, cameras, shared['nvr_capacity_tb'], peak) for item in vendors]
+    finally:
+        COMPARE_LOCK.release()
+    return {'ranked': sorted((item for item in options if item['status'] == 'priced'),
+                             key=lambda item: (Decimal(item['total_inr']), item['units'], item['disks'], item['sku'])),
+            'infeasible': [item for item in options if item['status'] != 'priced'], 'excluded': excluded}
+
+
+def comparison_html(report, error=None):
+    esc = lambda value: escape(str(value), quote=True)
+    if error:
+        return '<section class="vendor-result"><h3>Vendor comparison needs attention</h3><p role="alert">' + esc(error) + '</p></section>'
+    if report is None:
+        return ''
+    html = '<section class="vendor-result"><h3>Continuous recorder packages</h3><p>Independent comparison for continuous video over the base retention days. Each price covers the complete new recorder and disk package. These alternatives are excluded from the site estimate total above.</p>'
+    if not report['ranked']:
+        html += '<p>No priced feasible package could be ranked.</p>'
+    for index, option in enumerate(report['ranked'], 1):
+        html += '<article class="vendor-card"><h4>' + str(index) + '. ' + esc(option['sku']) + '</h4><p><strong>₹' + esc(f"{Decimal(option['total_inr']):,.2f}") + '</strong> · ' + str(option['units']) + ' recorders · ' + str(option['disks']) + ' disks</p><p>Limiting inputs — ' + esc(', '.join(option['bottlenecks'])) + '</p><ul>'
+        for group in option['assignments']:
+            html += '<li>' + str(group['units']) + ' units × ' + str(group['cameras_each']) + ' cameras and ' + str(group['disks_each']) + ' disks each. Per unit ' + f"{group['required_capacity_tb_each']:,.3f} TB required / {group['installed_capacity_tb_each']:,.3f} TB installed, {group['peak_mbps_each']:,.2f} peak Mbps." + '</li>'
+        html += '</ul><details open><summary>Supplied specs and price breakdown</summary><dl>'
+        for label, value in {**option['specification'], 'recorder_unit_INR': option['recorder_inr'], 'disk_unit_INR': option['disk_inr'], 'recorders_total_INR': option['recorder_total_inr'], 'disks_total_INR': option['disk_total_inr']}.items():
+            html += '<div><dt>' + esc(label.replace('_', ' ')) + '</dt><dd>' + esc(value) + '</dd></div>'
+        html += '</dl></details></article>'
+    for label in ('infeasible', 'excluded'):
+        if report[label]:
+            html += '<h4>' + label.capitalize() + '</h4><ul>' + ''.join('<li>' + esc(item['sku']) + ' — ' + esc(item['reason']) + '</li>' for item in report[label]) + '</ul>'
+    return html + '<p class="note">Confirm supplied specifications, supported disks, write speed, taxes and warranty. No existing-equipment credits, RAID or mixed recorder models are included. Audio, exports, filesystem overhead and redundancy need separate allowance. Peak defaults to average if left blank.</p></section>'
+
+
+def render(values=None, result=None, error=None, comparison=None, comparison_error=None):
     values = values or DEFAULTS
     esc = lambda value: escape(str(value), quote=True)
     select = lambda name, options: '<select name="' + name + '" id="' + name + '">' + ''.join(
@@ -74,6 +173,7 @@ def render(values=None, result=None, error=None):
         }
         hint = hints.get(name, 'Leave blank if unknown.' if name in OPTIONAL else '')
         controls += f'<label for="{name}">{label}<span>{hint}</span><input type="number" id="{name}" name="{name}" min="{1 if name in INTEGERS else 0}" step="{step}"' + (f' max="{maximum}"' if maximum else '') + ('' if name in OPTIONAL else ' required') + f' value="{esc(values[name])}"></label>'
+    controls += '<label class="vendor-input" for="vendor_csv">Optional vendor CSV comparison<span>Up to eight options and 512 cameras · complete new recorder and disk packages · continuous retention only</span><textarea id="vendor_csv" name="vendor_csv" rows="8" maxlength="8192" spellcheck="false" placeholder="' + ','.join(COLUMNS) + '">' + esc(values.get('vendor_csv', '')) + '</textarea></label>'
     output = ''
     if error:
         output = '<section class="error" role="alert"><h2>Check the assumptions</h2><p>' + esc(error) + '</p></section>'
@@ -117,11 +217,15 @@ def render(values=None, result=None, error=None):
             + '</div><h3>Compute and cost</h3><p class="hardware">' + esc(result['compute_candidate'])
             + '</p><p>Compute price source — ' + esc(result['compute_price_source']) + '</p>'
             + definition(rows) + '<h3>Assumptions to verify</h3><ul>'
-            + ''.join('<li>' + esc(warning) + '</li>' for warning in result['warnings']) + '</ul></section>'
+            + ''.join('<li>' + esc(warning) + '</li>' for warning in result['warnings']) + '</ul>'
+            + comparison_html(comparison, comparison_error) + '</section>'
         )
     return '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CCTV Edge · Site estimate</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172823;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:12px 0}h2{line-height:1.2}p{max-width:72ch}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#3e6655}.intro{color:#52635c}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid #ced8cf;border-radius:16px;background:white}form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:.85rem;font-weight:600;min-width:0}label span{display:block;font-size:.75rem;font-weight:400;color:#52635c;min-height:1.2em}input,select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #97ab9e;border-radius:6px;font:inherit;color:inherit;background:white}.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}.check input{width:20px;margin:0}button{background:#1e513c;border:0;border-radius:8px;color:white;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}.actions{grid-column:1/-1}.print{background:white;color:#1e513c;border:1px solid #1e513c;margin:0 0 20px}.total{font-size:clamp(1.6rem,6vw,2.7rem);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.04em;margin:12px 0}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.capacity strong,.capacity span{display:block}.capacity strong{font-size:1.3rem}.capacity span{font-size:.8rem}.hardware{background:#edf5ef;padding:12px;border-radius:6px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #ddd;padding:8px 0}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}h3{margin:24px 0 8px;break-after:avoid}dt{min-width:0}li{margin:8px 0;font-size:.85rem}button:disabled{opacity:.5;cursor:default}.error{border-color:#ba4f37;color:#862d1b}.note{font-size:.85rem;color:#52635c}a{color:#1e513c}input:focus,select:focus,button:focus{outline:3px solid #e2b74c;outline-offset:2px}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:20px 12px}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:18px}form{gap:14px}}@media(max-width:380px){form{grid-template-columns:1fr}}@media print{@page{margin:14mm}body{background:white;font-size:10pt}main{padding:0;max-width:none}.layout{display:block}form{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:16px}input,select{padding:3px;border-color:#aaa}label{font-size:8pt}label span{font-size:7pt}.actions,.print,.intro,#updated{display:none}h1{font-size:22pt}.result{border:0;padding:0}h2{font-size:18pt}.total{font-size:28pt}.capacity div,li,dl div,label{break-inside:avoid}.result{break-inside:auto}h3{break-after:avoid}li{font-size:9pt}a{color:inherit}}
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172823;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:12px 0}h2{line-height:1.2}p{max-width:72ch}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#3e6655}.intro{color:#52635c}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid #ced8cf;border-radius:16px;background:white}form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:.85rem;font-weight:600;min-width:0}label span{display:block;font-size:.75rem;font-weight:400;color:#52635c;min-height:1.2em}input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #97ab9e;border-radius:6px;font:inherit;color:inherit;background:white}.vendor-input{grid-column:1/-1}textarea{resize:vertical;font-size:.8rem;min-width:0}.vendor-card{border-top:1px solid #ced8cf;padding:12px 0}.vendor-card h4{margin:4px 0}.vendor-result{margin-top:24px}.vendor-card details{overflow-wrap:anywhere}.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}.check input{width:20px;margin:0}button{background:#1e513c;border:0;border-radius:8px;color:white;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}.actions{grid-column:1/-1}.print{background:white;color:#1e513c;border:1px solid #1e513c;margin:0 0 20px}.total{font-size:clamp(1.6rem,6vw,2.7rem);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.04em;margin:12px 0}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.capacity strong,.capacity span{display:block}.capacity strong{font-size:1.3rem}.capacity span{font-size:.8rem}.hardware{background:#edf5ef;padding:12px;border-radius:6px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #ddd;padding:8px 0}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}h3{margin:24px 0 8px;break-after:avoid}dt{min-width:0}li{margin:8px 0;font-size:.85rem}button:disabled{opacity:.5;cursor:default}.error{border-color:#ba4f37;color:#862d1b}.note{font-size:.85rem;color:#52635c}a{color:#1e513c}input:focus,select:focus,button:focus{outline:3px solid #e2b74c;outline-offset:2px}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:20px 12px}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:18px}form{gap:14px}}@media(max-width:380px){form{grid-template-columns:1fr}}@media print{@page{margin:14mm}body{background:white;font-size:10pt}main{padding:0;max-width:none}.layout{display:block}form{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:16px}input,select{padding:3px;border-color:#aaa}label{font-size:8pt}label span{font-size:7pt}.actions,.print,.intro,#updated,.vendor-input{display:none}.vendor-card details{display:block}.vendor-card details::details-content{content-visibility:visible;height:auto}.vendor-card{break-inside:auto}h1{font-size:22pt}.result{border:0;padding:0}h2{font-size:18pt}.total{font-size:28pt}.capacity div,li,dl div,label{break-inside:avoid}.result{break-inside:auto}h3{break-after:avoid}li{font-size:9pt}a{color:inherit}}
 </style></head><body><main><p class="eyebrow">CCTV Edge · Installer tools</p><h1>Plan a camera site</h1><p class="intro">Plan any camera count, from a small shop to a site with multiple edge nodes. Compare recorder limits independently. Enter measured bitrates and current supplier costs. All storage uses decimal TB.</p><button class="print" type="button" onclick="window.print()">Print / Save PDF</button><p id="updated" class="note" aria-live="polite">Calculate after editing before saving this estimate.</p><div class="layout"><form method="post" action="/">''' + controls + '<div class="actions"><button type="submit">Calculate estimate</button><p class="note">NVR reuse keeps continuous footage on the recorder. Event retention budgets clips on the edge machine. The same plan_site calculator powers this form.</p></div></form><div>' + output + '''</div></div><p class="note">This local tool estimates capacity and cost. Compute tiers require tests with the exact cameras, simultaneous activity and retention policy. Real-device playback, power recovery and production capacity remain site acceptance checks. The pilot uses synthetic video evidence where cameras are unavailable.</p></main><script>
+window.addEventListener('beforeprint', () => {
+  document.querySelectorAll('.vendor-card details').forEach(details => { details.open = true; });
+});
 const form = document.querySelector('form');
 const printButton = document.querySelector('.print');
 if (!document.querySelector('#result')) printButton.disabled = true;
@@ -168,14 +272,19 @@ class Handler(BaseHTTPRequestHandler):
         values = DEFAULTS
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 16384 or self.headers.get_content_type() != 'application/x-www-form-urlencoded':
+            if not 0 < length <= 65536 or self.headers.get_content_type() != 'application/x-www-form-urlencoded':
                 raise ValueError('Invalid form submission.')
             self.connection.settimeout(5)
             values = values_from_form(self.rfile.read(length).decode('utf-8', errors='strict'))
             result = calculate(values)
         except (ValueError, OverflowError, OSError) as error:
             return self.respond(400, render(values, error=str(error)))
-        self.respond(200, render(values, result))
+        comparison, comparison_error = None, None
+        try:
+            comparison = compare_paste(values)
+        except (ValueError, OverflowError, csv.Error, InvalidOperation) as error:
+            comparison_error = str(error)
+        self.respond(200, render(values, result, comparison=comparison, comparison_error=comparison_error))
 
 
 def main():
