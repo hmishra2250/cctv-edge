@@ -1,5 +1,15 @@
 # CCTV Edge
 
+## Edge pilot
+
+- [Choose hardware, retention and budget for 2, 4, 8 or 16 cameras](docs/varanasi.md). Reuse the recorder for continuous video where available.
+- [Configure generic RTSP streams and optional substream detection](docs/streams.md). NVR archive and backfill require a compatible Dahua API. Other RTSP devices can supply live video and detection.
+- [Install the web app](docs/mobile.md), or evaluate the [Android](apps/android/README.md) and [iPhone](apps/ios/README.md) clients with a trusted private HTTPS origin.
+- [Review bilingual detection counts](docs/summary.md). An optional local model ranks highlights. The app checks the categories and computes every number.
+- [Pilot checks and rollback](docs/pilot.md) cover the isolated read-only gateway setup and current gaps.
+
+## Original installation
+
 Local web console for a CP Plus or Dahua NVR: live view, Frigate object detection and archive backfill, with nothing exposed to the internet.
 
 CCTV Edge is a web console for an existing CP Plus (Dahua-compatible) NVR, running on a computer on the same local network. It reads the list of cameras from the recorder, shows them live in the browser, and runs Frigate with a YOLOv9-tiny model to detect people, cars and motorcycles. The NVR keeps recording continuously; this app keeps only a short clip around each detection, saved in a format every browser can play. When the detector was down or missed something, it can go back over the recorder's archive: it downloads the stored files, runs them through a separate detector, and puts the results on the same timeline as live events. Only the console is reachable on the network; camera passwords stay in a local, git-ignored file, and the camera, Frigate and go2rtc services are never exposed. It runs today on a Linux laptop with an Intel GPU, and the target box is a small Intel mini PC (N150 or newer, N100 at minimum), which runs the same configuration unchanged.
@@ -82,7 +92,7 @@ Open `http://<edge computer>:3100` (or set `APP_PORT`). `.env`, `config/cameras.
 
 `prepare-config.sh` writes the go2rtc and Frigate camera blocks from this file, and a list of ids and names that the web app reads. Run it again and restart the stack after you change the file.
 
-The dashboard shows every camera the NVR reports, including ones that are not in `config/cameras.json` (they appear as `camera_<channel>`). Detection and backfill only cover the cameras listed in the file.
+The dashboard keeps configured aliases and adds cameras discovered on unused NVR channels, including ones that are not in `config/cameras.json` (they appear as `camera_<channel>`). Detection and backfill only cover the cameras listed in the file.
 
 ### Time zone
 

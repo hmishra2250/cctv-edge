@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid camera or date" }, { status: 400 });
   }
 
+  if (!process.env.NVR_HOST) return NextResponse.json({ camera: camera.id, date, earliest: null, recordings: [] });
   try {
     const { recordings, earliest } = await recordingIndex(camera.channel, date);
     return NextResponse.json({ camera: camera.id, date, earliest, recordings });

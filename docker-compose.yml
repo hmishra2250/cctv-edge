@@ -10,9 +10,9 @@ services:
       APP_PASSWORD: ${APP_PASSWORD:?copy .env.example to .env}
       APP_SESSION_SECRET: ${APP_SESSION_SECRET:?copy .env.example to .env}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
-      CCTV_USERNAME: ${CCTV_USERNAME:?copy .env.example to .env}
-      CCTV_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
-      NVR_HOST: ${NVR_HOST:?copy .env.example to .env}
+      CCTV_USERNAME: ${CCTV_USERNAME:-}
+      CCTV_PASSWORD: ${CCTV_PASSWORD:-}
+      NVR_HOST: ${NVR_HOST:-}
       NVR_USERNAME: ${NVR_USERNAME:-}
       NVR_PASSWORD: ${NVR_PASSWORD:-}
       GO2RTC_INTERNAL_URL: http://go2rtc:1984
@@ -71,7 +71,7 @@ services:
       - ./config/generated/frigate.yaml:/config/config.yml
       - ./data/frigate:/media/frigate
     environment:
-      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
+      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:-}
     restart: unless-stopped
     networks: [edge]
 
@@ -91,7 +91,7 @@ services:
       - ./data/frigate-night-replay/input:/input:ro
       - ./data/frigate/model_cache:/models:ro
     environment:
-      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:?copy .env.example to .env}
+      FRIGATE_RTSP_PASSWORD: ${CCTV_PASSWORD:-}
     restart: "no"
     networks: [edge]
 

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import type { Camera } from "@/lib/cameras";
 import { zonedDate } from "@/lib/time-zone";
+import { apiResponse } from "@/lib/client-api";
+import { aggregateSummaryCounts, deterministicSummary, SUMMARY_CATEGORIES, type EventSummary } from "@/lib/event-summary";
 
 export type EdgeEvent = {
   id: string;
@@ -104,10 +106,55 @@ function EventMedia({ event }: { event: EdgeEvent }) {
         <button type="button" onClick={() => changeZoom(zoom - .5)} disabled={zoom === 1} aria-label="Zoom out">−</button>
         <button type="button" onClick={() => changeZoom(zoom + .5)} disabled={zoom === 4} aria-label="Zoom in">+</button>
         <button type="button" onClick={() => changeZoom(1)} disabled={zoom === 1}>Fit</button>
-        <button type="button" onClick={() => void viewport.current?.requestFullscreen()}>Full screen</button>
+        <button type="button" onClick={() => viewport.current?.requestFullscreen?.().catch(() => undefined)}>Full screen</button>
       </div>
     </div>
   </>;
+}
+
+function DetectionSummary({ events, truncated }: { events: EdgeEvent[]; truncated: boolean }) {
+  const counts = useMemo(() => aggregateSummaryCounts(events), [events]);
+  const key = JSON.stringify(counts);
+  const [answer, setAnswer] = useState<{ key: string; result: EventSummary } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const results = useRef(new Map<string, EventSummary>());
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+  const result = answer?.key === key ? answer.result : null;
+
+  async function summarize() {
+    if (loading) return;
+    const previous = results.current.get(key);
+    if (previous) { setAnswer({ key, result: previous }); return; }
+    setLoading(true);
+    const controller = new AbortController();
+    pending.current = controller;
+    let next: EventSummary = { counts, text: deterministicSummary(counts), source: "deterministic", estimated: false, reason: "unavailable" };
+    try {
+      const response = await apiResponse("/api/event-summary", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ counts }), cache: "no-store", signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Summary unavailable");
+      next = await response.json() as EventSummary;
+    } catch { /* Keep the count-based summary when the optional model cannot respond. */ }
+    finally { if (!controller.signal.aborted) setLoading(false); }
+    if (controller.signal.aborted) return;
+    if (results.current.size >= 32) results.current.delete(results.current.keys().next().value!);
+    results.current.set(key, next);
+    setAnswer({ key, result: next });
+  }
+
+  return <section className="backfill-section" aria-label="Detection summary" style={{ border: "1px solid var(--line)", borderRadius: 8, marginBottom: 20 }}>
+    <p className="section-label">Detection totals · पहचान की गिनती</p>
+    <dl style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: "12px 0", fontSize: 13 }}>
+      {SUMMARY_CATEGORIES.map((category) => <div key={category}><dt style={{ color: "var(--muted)" }}>{category}</dt><dd style={{ margin: "4px 0", fontWeight: 700 }}>{counts[category]}</dd></div>)}
+    </dl>
+    <p className="muted" style={{ fontSize: 12 }}>Exact counts of the currently loaded, filtered detection records. Repeated detections can include the same person or vehicle.{truncated ? " The event list is truncated, so these counts cover only loaded records." : ""}</p>
+    <button className="backfill-primary" type="button" style={{ width: "auto", padding: "0 16px", minHeight: 44 }} disabled={loading || result !== null || events.length > 100_000} onClick={() => void summarize()}>{loading ? "Summarizing…" : result ? "Summary ready" : "Summarize · English + हिन्दी"}</button>
+    <p role="status" aria-live="polite" style={{ whiteSpace: "pre-line", fontSize: 13, lineHeight: 1.6 }}>{result?.text || deterministicSummary(counts)}</p>
+    <small className="muted">{result?.source === "local-model" ? "Local highlights checked against the exact counts. " : "Count-based summary · गिनती पर आधारित सारांश। "}Only category totals are shared with the optional local model.</small>
+  </section>;
 }
 
 export function EventBrowser({ timeZone, cameras, events, status, date, truncated, onDateChange, onLocate }: Props) {
@@ -134,7 +181,7 @@ export function EventBrowser({ timeZone, cameras, events, status, date, truncate
 
   return <section className="app-page events-page" aria-label="AI events">
     <header className="page-heading">
-      <div><p className="section-label">Local intelligence</p><h1>AI events</h1><p>Real person and vehicle detections from all eight camera pipelines.</p></div>
+      <div><p className="section-label">Local intelligence</p><h1>AI events</h1><p>Person and vehicle detections from your configured cameras.</p></div>
       <span className={`pipeline-pill ${status}`}>{status === "ready" ? "Detector online" : status}</span>
     </header>
 
@@ -146,16 +193,18 @@ export function EventBrowser({ timeZone, cameras, events, status, date, truncate
       <span>{filtered.length} of {events.length}{truncated ? "+" : ""} events</span>
     </div>
 
-    {status === "loading" ? <div className="page-empty"><strong>Reading event index…</strong><span>Frigate is preparing the latest detections.</span></div> : filtered.length === 0 ? <div className="page-empty"><strong>No matching detections yet</strong><span>All eight camera pipelines are active. New real detections will appear here automatically; the prototype does not fabricate events.</span></div> : <div className="event-workspace">
+    {(status === "ready" || status === "degraded") && <DetectionSummary events={filtered} truncated={truncated} />}
+
+    {status === "loading" ? <div className="page-empty"><strong>Reading event index…</strong><span>Frigate is preparing the latest detections.</span></div> : (status === "error" || status === "disabled") ? <div className="page-empty"><strong>{status === "disabled" ? "Detection is disabled" : "Event service unavailable"}</strong><span>Check System for detector status. Camera live view is available from Monitor.</span></div> : filtered.length === 0 ? <div className="page-empty"><strong>No matching detections yet</strong><span>New detections appear automatically. Check System if you expect activity but no events arrive.</span></div> : <div className="event-workspace">
       <div className="event-grid">
-        {filtered.map((event) => <button type="button" className={`event-card ${selected?.id === event.id ? "selected" : ""}`} onClick={() => setSelectedId(event.id)} key={event.id}>
+        {filtered.map((event) => <button type="button" className={`event-card ${selected?.id === event.id ? "selected" : ""}`} onClick={() => { setSelectedId(event.id); if (window.matchMedia("(max-width: 1020px)").matches) window.setTimeout(() => document.getElementById("event-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }} key={event.id}>
           <span className="event-thumb">{event.hasSnapshot ? <Image unoptimized fill sizes="(max-width: 700px) 50vw, 22vw" src={`/api/events/${encodeURIComponent(event.id)}/clean`} alt={`${event.label} detected by ${cameraNames.get(event.camera) || event.camera}`} /> : <i>Preparing evidence</i>}<b>{event.label}</b><em>{event.hasClip ? "▶ HD" : "Processing"}</em></span>
           <span className="event-card-copy"><strong>{cameraNames.get(event.camera) || event.camera}</strong><small>{eventTime(event, timeZone)} · {duration(event)}</small></span>
           <span className="event-score">{event.score == null ? "—" : `${Math.round(event.score * 100)}%`}</span>
         </button>)}
       </div>
 
-      {selected && <aside className="event-detail">
+      {selected && <aside className="event-detail" id="event-detail" aria-label="Selected event evidence">
         <div className="event-media">
           <EventMedia event={selected} key={selected.id} />
         </div>

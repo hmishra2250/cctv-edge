@@ -1,0 +1,12 @@
+[Unit]
+Description=Isolated read-only CCTV Edge pilot
+
+[Service]
+WorkingDirectory=%h/Dev/2026/cctv-edge-pilot
+ExecStart=/usr/bin/python3 scripts/pilot_web.py
+Environment=EDGE_LOCAL_SUMMARY=true
+Environment=PATH=%h/.nvm/versions/node/v22.23.4/bin:/usr/local/bin:/usr/bin:/bin
+NoNewPrivileges=true
+UMask=0077
+Restart=on-failure
+RestartSec=15

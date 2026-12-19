@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!authenticated(request)) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  if (!process.env.NVR_HOST) return NextResponse.json({ error: "NVR backfill is not configured" }, { status: 503 });
   const body = await request.json().catch(() => null) as { mode?: unknown; cameras?: unknown; start?: unknown; end?: unknown } | null;
   const cameras = Array.isArray(body?.cameras) ? [...new Set(body.cameras.filter((item): item is string => typeof item === "string"))] : [];
   const start = typeof body?.start === "string" ? body.start : "";

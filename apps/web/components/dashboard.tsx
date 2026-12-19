@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Camera } from "@/lib/cameras";
+import { MobileStatus } from "@/components/mobile-status";
 import { LivePlayer } from "@/components/live-player";
 import { EventBrowser, type EdgeEvent } from "@/components/event-browser";
 import { SystemPanel } from "@/components/system-panel";
@@ -83,7 +84,8 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
   const [cameraId, setCameraId] = useState(() => cameras[0].id);
   const [layoutMode, setLayoutMode] = useState<LayoutMode>("single");
   const [gridCameraIds, setGridCameraIds] = useState(() => new Set(cameras.map((camera) => camera.id)));
-  const [quality, setQuality] = useState<Quality>("high");
+  const [quality, setQuality] = useState<Quality>("low");
+  const [gridPage, setGridPage] = useState(0);
   const [mode, setMode] = useState<"live" | "playback">("live");
   const [date, setDate] = useState(today);
   const [eventsDate, setEventsDate] = useState(today);
@@ -108,6 +110,9 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
   const previewCache = useRef(new Map<string, string>());
   const camera = cameraList.find((item) => item.id === cameraId) || cameraList[0];
   const gridCameras = cameraList.filter((item) => gridCameraIds.has(item.id));
+  const gridPageCount = Math.max(1, Math.ceil(gridCameras.length / 4));
+  const currentGridPage = Math.min(gridPage, gridPageCount - 1);
+  const visibleGridCameras = gridCameras.slice(currentGridPage * 4, currentGridPage * 4 + 4);
   const gridAudioCount = gridCameras.filter((item) => item.audio?.live).length;
 
   useEffect(() => {
@@ -339,8 +344,10 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
     <header className="console-header">
       <div className="brand"><span className="brand-mark">CE</span><div><strong>CCTV Edge</strong><small>Local video console</small></div></div>
       <nav className="primary-nav" aria-label="Primary"><button className={view === "monitor" ? "active" : ""} type="button" onClick={() => setView("monitor")}>Monitor</button><button className={view === "events" ? "active" : ""} type="button" onClick={() => setView("events")}>Events <i>{edgeEvents.events.length}{edgeEvents.truncated ? "+" : ""}</i></button><button className={view === "backfill" ? "active" : ""} type="button" onClick={() => setView("backfill")}>Backfill</button><button className={view === "system" ? "active" : ""} type="button" onClick={() => setView("system")}>System</button></nav>
-      <div className="header-actions"><span className="edge-state"><i /> Edge online</span><form action="/api/auth/logout" method="post"><button className="icon-button" type="submit" aria-label="Sign out">↗</button></form></div>
+      <div className="header-actions"><span className="edge-state">Private console</span><form action="/api/auth/logout" method="post"><button className="icon-button" type="submit" aria-label="Sign out">↗</button></form></div>
     </header>
+
+    <MobileStatus />
 
     {view === "monitor" && <section className="workspace">
       <div className="viewer-column">
@@ -363,8 +370,8 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
           </div>
         </div>
 
-        {layoutMode === "grid" ? <div className={`video-grid count-${Math.min(gridCameras.length, 8)}`}>
-          {gridCameras.length > 0 ? gridCameras.map((item) => <article className="grid-camera" key={item.id}>
+        {layoutMode === "grid" ? <div className={`video-grid count-${visibleGridCameras.length}`}>
+          {gridCameras.length > 0 ? visibleGridCameras.map((item) => <article className="grid-camera" key={item.id}>
             <LivePlayer cameraId={item.id} stream={`${item.id}_${quality}`} title={item.name} revision={revision} hasAudio={item.audio?.live} />
             <div className="grid-camera-label"><span><i /> Live</span><strong>{item.name}</strong><small>CH {String(item.channel).padStart(2, "0")}{item.audio?.live ? " · AUDIO" : ""}</small></div>
             <button className="grid-focus" type="button" onClick={() => changeCamera(item.id)} aria-label={`Open ${item.name} in single view`}>↗</button>
@@ -372,6 +379,12 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone }: { camera
         </div> : <div className="video-stage">
           {stream ? <LivePlayer cameraId={camera.id} stream={stream} title={camera.name} revision={revision} hasAudio={mode === "live" ? camera.audio?.live : playbackHasAudio} /> : <div className="video-loading">Preparing playback…</div>}
           <div className="video-badge">{mode === "live" ? "LIVE" : `${date} · ${clock(playhead, true)}`}</div>
+        </div>}
+
+        {layoutMode === "grid" && <div className="grid-paging" aria-label="Camera pages">
+          <button type="button" disabled={currentGridPage === 0} onClick={() => setGridPage(currentGridPage - 1)}>Previous</button>
+          <span>Page {currentGridPage + 1} of {gridPageCount} · up to 4 live feeds</span>
+          <button type="button" disabled={currentGridPage + 1 >= gridPageCount} onClick={() => setGridPage(currentGridPage + 1)}>Next</button>
         </div>}
 
         {layoutMode === "single" && <section className="timeline-panel" aria-label="Recording timeline">

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(login, 303);
   }
   const next = String(form.get("next") || "/");
-  const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const destination = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\r\n\t]/.test(next) ? next : "/";
   const response = NextResponse.redirect(new URL(destination, requestOrigin(request)), 303);
   response.cookies.set(sessionCookie.name, createSession(username), sessionCookie.options);
   return response;

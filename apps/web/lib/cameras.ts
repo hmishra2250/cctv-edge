@@ -28,6 +28,16 @@ export function cameraForChannel(channel: number, labels: CameraLabel[] = [], de
   };
 }
 
+// A configured source owns its stream aliases even when discovery reports
+// a device on the same channel. Discovered cameras may fill unused slots.
+export function mergeCameras(discovered: Camera[], labels: CameraLabel[]) {
+  const configured = labels.map(({ channel }) => cameraForChannel(channel, labels));
+  const ids = new Set(configured.map(camera => camera.id));
+  const channels = new Set(configured.map(camera => camera.channel));
+  return [...configured, ...discovered.filter(camera => !channels.has(camera.channel) && !ids.has(camera.id))]
+    .sort((a, b) => a.channel - b.channel);
+}
+
 // Used when the NVR cannot be reached (and in local development without one):
 // the configured cameras, or four generic placeholders when none are set.
 export function fallbackCameras(labels: CameraLabel[] = []): Camera[] {

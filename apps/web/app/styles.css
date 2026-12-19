@@ -493,3 +493,41 @@ button { cursor: pointer; }
   .coverage-stat { grid-column: 1 / -1; text-align: left; }
   .coverage-gap-list { grid-column: 1 / -1; }
 }
+
+/* Phone controls and video lifecycle. Media stays on the authenticated origin. */
+.live-player-shell { position: relative; width: 100%; height: 100%; background: #000; }
+.stream-status { position: absolute; inset: 32px 8px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #090b0ee8; color: #c5cdd8; text-align: center; font-size: 12px; }
+.stream-status small { color: var(--muted); }
+.stream-status button, .grid-paging button, .install-help button { min-height: 44px; padding: 8px 14px; border: 1px solid #354861; border-radius: 7px; background: #18253b; color: var(--text); }
+.grid-paging { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; color: var(--muted); font-size: 11px; }
+.grid-paging button:disabled { opacity: .4; cursor: default; }
+.mobile-status { padding: 0 clamp(14px, 3vw, 48px); }
+.install-help-toggle { padding: 10px 0; border: 0; background: transparent; color: var(--blue); font-size: 12px; min-height: 44px; }
+.install-help { max-width: 600px; margin-bottom: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.install-help p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.connection-banner { padding: 12px 16px; margin: 10px 0 0; border: 1px solid #866127; border-radius: 8px; background: #21190f; color: #f4ca87; font-size: 13px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+#event-detail { scroll-margin-top: 82px; }
+@media (max-width: 720px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .console-header { height: calc(60px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+  .primary-nav { height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .primary-nav > button { font-size: 12px; }
+  .icon-button { width: 44px; height: 44px; }
+  .layout-control button, .quality-control button, .live-button, .granularity-control button, .date-control input, .event-filters input, .event-filters select { min-height: 44px; }
+  input, select, .login-form input, .date-control input, .event-filters input, .event-filters select, .backfill-range input, .coverage-controls input, .coverage-controls select { font-size: 16px; }
+  .grid-focus { width: 44px; height: 44px; }
+  .grid-camera-label { padding-right: 50px; }
+  .video-stage { aspect-ratio: 16 / 10; }
+  .camera-row { min-height: 64px; }
+  .event-detail-actions { flex-wrap: wrap; }
+  .event-detail-actions button, .event-detail-actions a, .event-media-tools button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .event-media-tools { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .event-media-tools > div { flex-wrap: wrap; }
+  .coverage-row { grid-template-columns: 65px minmax(0, 1fr); }
+  .grid-paging span { text-align: center; line-height: 1.5; }
+  .grid-camera .stream-status { inset: 4px 4px 47px; gap: 4px; font-size: 10px; }
+  .grid-camera .stream-status small { display: none; }
+  .grid-camera .stream-status button { min-height: 32px; padding: 4px 8px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

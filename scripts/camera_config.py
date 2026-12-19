@@ -18,6 +18,7 @@ import os
 import pathlib
 import re
 import sys
+from urllib.parse import quote, urlsplit
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_PATH = ROOT / "config" / "cameras.json"
@@ -25,6 +26,30 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,40}$")
 HOST_PATTERN = re.compile(r"^[A-Za-z0-9.-]{1,253}$")
 MARKER = re.compile(r"^(?P<indent>[ ]*)# @cameras:(?P<kind>go2rtc|frigate|replay)\s*$")
 RESERVED_FRIGATE_KEYS = {"enabled", "ffmpeg"}
+ENV_VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _rtsp_url(value: object, where: str) -> str:
+    # Resolve only explicit ${NAME} references before quoting as YAML. Report
+    # the field name, never a URL that may contain a camera password.
+    if not isinstance(value, str):
+        raise SystemExit(f"{where} must be an RTSP URL")
+
+    def expand(match):
+        name = match[1]
+        if not os.environ.get(name):
+            raise SystemExit(f"{where}: missing environment variable {name}")
+        return os.environ[name]
+
+    value = ENV_VARIABLE.sub(expand, value)
+    try:
+        parsed = urlsplit(value)
+        valid = parsed.scheme in {"rtsp", "rtsps"} and parsed.hostname and parsed.port != 0
+    except ValueError:
+        valid = False
+    if not valid or re.search(r"[\s\x00-\x1f\x7f]", value) or "${" in value or "#" in value:
+        raise SystemExit(f"{where} must be an RTSP URL without whitespace, fragments or unresolved variables")
+    return value
 
 
 def config_path() -> pathlib.Path:
@@ -57,12 +82,37 @@ def load(path: pathlib.Path | None = None) -> list[dict]:
         camera_id = item.get("id")
         channel = item.get("channel")
         host = item.get("host")
-        if not isinstance(camera_id, str) or not ID_PATTERN.match(camera_id):
+        if not isinstance(camera_id, str) or not ID_PATTERN.fullmatch(camera_id):
             raise SystemExit(f"{where}: id must use lowercase letters, digits and underscores")
         if isinstance(channel, bool) or not isinstance(channel, int) or channel < 1:
             raise SystemExit(f"{where}: channel must be the NVR channel number (1 or higher)")
-        if not isinstance(host, str) or not HOST_PATTERN.match(host):
+        explicit_main = item.get("rtsp_main")
+        if explicit_main is None and (not isinstance(host, str) or not HOST_PATTERN.fullmatch(host)):
+            raise SystemExit(f"{where}: provide host or rtsp_main")
+        if host is not None and (not isinstance(host, str) or not HOST_PATTERN.fullmatch(host)):
             raise SystemExit(f"{where}: host must be the camera's IP address or hostname")
+        for field in ("rtsp_main", "rtsp_sub"):
+            if field in item:
+                value = item[field]
+                # Environment values are resolved only when rendering service
+                # config. Labels and archive scripts need no camera credentials.
+                if not isinstance(value, str) or not value:
+                    raise SystemExit(f"{where}: {field} must be a non-empty RTSP URL")
+                if not ENV_VARIABLE.search(value):
+                    _rtsp_url(value, f"{where}: {field}")
+        detect_stream = item.get("detect_stream", "high")
+        if not isinstance(detect_stream, str) or detect_stream not in {"high", "low"}:
+            raise SystemExit(f"{where}: detect_stream must be high or low")
+        if explicit_main is None and "rtsp_sub" in item:
+            raise SystemExit(f"{where}: rtsp_sub requires rtsp_main")
+        if explicit_main is not None and detect_stream == "low" and "rtsp_sub" not in item:
+            raise SystemExit(f"{where}: low detection requires rtsp_sub")
+        codec = item.get("video_codec", "h265")
+        if not isinstance(codec, str) or codec not in {"h264", "h265"}:
+            raise SystemExit(f"{where}: video_codec must be h264 or h265")
+        rtsp_channel = item.get("rtsp_channel", 1)
+        if isinstance(rtsp_channel, bool) or not isinstance(rtsp_channel, int) or rtsp_channel < 1:
+            raise SystemExit(f"{where}: rtsp_channel must be 1 or higher")
         if camera_id in seen_ids:
             raise SystemExit(f"{where}: duplicate id {camera_id}")
         if channel in seen_channels:
@@ -71,11 +121,16 @@ def load(path: pathlib.Path | None = None) -> list[dict]:
         if not isinstance(name, str):
             raise SystemExit(f"{where}: name must be text")
         frigate = item.get("frigate") or {}
-        if not isinstance(frigate, dict) or RESERVED_FRIGATE_KEYS & set(frigate):
+        if (not isinstance(frigate, dict) or RESERVED_FRIGATE_KEYS & set(frigate)
+                or any(not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", key) for key in frigate)):
             raise SystemExit(f"{where}: frigate must be an object without enabled or ffmpeg keys")
         seen_ids.add(camera_id)
         seen_channels.add(channel)
-        cameras.append({"id": camera_id, "name": name, "channel": channel, "host": host, "frigate": frigate})
+        cameras.append({
+            "id": camera_id, "name": name, "channel": channel, "host": host, "frigate": frigate,
+            "detect_stream": detect_stream, "video_codec": codec, "rtsp_channel": rtsp_channel,
+            **{key: item[key] for key in ("rtsp_main", "rtsp_sub") if key in item},
+        })
     return cameras
 
 
@@ -88,24 +143,47 @@ def _overrides(camera: dict, indent: str) -> list[str]:
 def _block(kind: str, camera: dict, indent: str) -> list[str]:
     cid = camera["id"]
     if kind == "go2rtc":
-        rtsp = f"rtsp://${{CCTV_USERNAME_RTSP}}:${{CCTV_PASSWORD_RTSP}}@{camera['host']}:554/cam/realmonitor?channel=1"
+        if "rtsp_main" in camera:
+            high = _rtsp_url(camera["rtsp_main"], f"{cid}: rtsp_main")
+            low = _rtsp_url(camera.get("rtsp_sub", camera["rtsp_main"]), f"{cid}: rtsp_sub")
+        else:
+            for name in ("CCTV_USERNAME", "CCTV_PASSWORD"):
+                if not os.environ.get(name):
+                    raise SystemExit(f"{cid}: {name} is required for Dahua streams")
+            user = quote(os.environ["CCTV_USERNAME"], safe="")
+            password = quote(os.environ["CCTV_PASSWORD"], safe="")
+            rtsp = f"rtsp://{user}:{password}@{camera['host']}:554/cam/realmonitor?channel={camera['rtsp_channel']}"
+            high, low = f"{rtsp}&subtype=0", f"{rtsp}&subtype=1"
         return [
             f"{indent}{cid}_low_src:",
-            f"{indent}  - {rtsp}&subtype=1",
+            f"{indent}  - {json.dumps(low)}",
             f"{indent}{cid}_low:",
             f"{indent}  - ffmpeg:{cid}_low_src#video=h264",
             f"{indent}{cid}_high_src:",
-            f"{indent}  - {rtsp}&subtype=0",
+            f"{indent}  - {json.dumps(high)}",
             f"{indent}{cid}_high:",
             f"{indent}  - ffmpeg:{cid}_high_src#video=h264#width=1280",
         ]
     if kind == "frigate":
+        # QSV must match the codec of the stream being decoded. A raw main
+        # stream with record-only role is packet-copied without full decode.
+        inputs = [
+            f"{indent}      - path: rtsp://go2rtc:8554/{cid}_high_src",
+            f"{indent}        roles: [detect, record]",
+        ]
+        if camera["detect_stream"] == "low":
+            inputs = [
+                f"{indent}      - path: rtsp://go2rtc:8554/{cid}_low_src",
+                f"{indent}        roles: [detect]",
+                f"{indent}      - path: rtsp://go2rtc:8554/{cid}_high_src",
+                f"{indent}        roles: [record]",
+            ]
         return [
             f"{indent}{cid}:",
             f"{indent}  ffmpeg:",
+            f"{indent}    hwaccel_args: preset-intel-qsv-{camera['video_codec']}",
             f"{indent}    inputs:",
-            f"{indent}      - path: rtsp://go2rtc:8554/{cid}_high_src",
-            f"{indent}        roles: [detect, record]",
+            *inputs,
             *_overrides(camera, indent),
         ]
     variable = f"REPLAY_{cid.upper()}"

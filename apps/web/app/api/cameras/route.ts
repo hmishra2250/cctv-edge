@@ -12,5 +12,7 @@ export async function GET(request: NextRequest) {
     console.error("Live stream provisioning failed", error instanceof Error ? error.message : error);
     return discovered;
   });
-  return NextResponse.json({ source: "nvr", cameras });
+  const labels = cameras.map(({ id, name, channel, audio, location, model }) =>
+    ({ id, name, channel, audio, location, model }));
+  return NextResponse.json({ source: process.env.NVR_HOST ? "nvr" : "configured", cameras: labels });
 }

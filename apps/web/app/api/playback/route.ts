@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
   const password = process.env.NVR_PASSWORD || process.env.CCTV_PASSWORD;
   const gateway = process.env.GO2RTC_INTERNAL_URL;
   if (!camera || !start || !body?.start) return NextResponse.json({ error: "Invalid playback request" }, { status: 400 });
-  if (!host || !username || !password || !gateway) return NextResponse.json({ error: "Playback is not configured" }, { status: 503 });
+  if (process.env.GATEWAY_READ_ONLY === "true" || !host || !username || !password || !gateway) return NextResponse.json({ error: "Playback is not configured" }, { status: 503 });
 
   const endText = addHours(body.start, 6);
   const end = rtspTime(endText);

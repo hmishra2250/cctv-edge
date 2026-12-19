@@ -1,6 +1,6 @@
-# Render with ./scripts/prepare-config.sh. Detection reads each camera's main
-# stream, scaled down to 640x360 on the GPU; continuous, full-resolution
-# recording stays on the NVR.
+# Render with ./scripts/prepare-config.sh. Per-camera detect_stream selects
+# main or substream decoding. Event recordings always use the main stream.
+# Continuous recording stays on the NVR.
 version: "0.17-0"
 
 mqtt:
@@ -98,11 +98,10 @@ objects:
       threshold: 0.55
     motorcycle: *night_vehicle_filter
 
-# Applies to every camera. One main-stream connection provides both the
-# original 1080p record packets and a QSV-downscaled detector frame, so only
-# short event evidence is kept locally; continuous video remains on the NVR.
-# Three inference frames per second is enough for walking people and normal
-# vehicle traffic on an Intel iGPU.
+# Default detector dimensions and rate. Choose dimensions that preserve the
+# detection stream aspect ratio. Substream detection saves decoding work but
+# requires scene validation for distant people, fast motion and night scenes.
+# Per-camera frigate.detect settings can override these defaults.
 detect:
   enabled: true
   width: 640

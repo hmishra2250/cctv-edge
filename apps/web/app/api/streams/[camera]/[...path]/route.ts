@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const base = process.env.GO2RTC_INTERNAL_URL;
   if (!base) return NextResponse.json({ error: "Camera gateway is not configured", mode: "fixture" }, { status: 503 });
   const upstream = new URL(`${base.replace(/\/$/, "")}/api/stream.mp4`);
-  upstream.search = request.nextUrl.search;
+  upstream.search = new URLSearchParams({ src: stream, mp4: "all" }).toString();
   try {
     const forwardedHeaders = new Headers();
     for (const name of ["accept", "range", "user-agent"]) {

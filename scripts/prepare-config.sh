@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Generate runtime-only camera service files. Never commit the output.
 set -euo pipefail
+umask 077
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$root"
 
@@ -13,24 +14,25 @@ set -a
 # shellcheck disable=SC1091
 source .env
 set +a
-: "${CCTV_USERNAME:?CCTV_USERNAME is required}"
-: "${CCTV_PASSWORD:?CCTV_PASSWORD is required}"
-: "${NVR_HOST:?NVR_HOST is required}"
-
-if [[ ! -f config/cameras.json ]]; then
-  echo "Missing config/cameras.json. Copy config/cameras.example.json to config/cameras.json and list your cameras." >&2
+# NVR settings are optional for sites that only use generic RTSP cameras.
+# camera_config.py checks Dahua credentials when those cameras are present.
+if [[ ! -f "${CAMERAS_CONFIG:-config/cameras.json}" ]]; then
+  echo "Missing camera configuration. Copy config/cameras.example.json to config/cameras.json and list your cameras." >&2
   exit 1
 fi
 
-export CCTV_USERNAME_RTSP="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["CCTV_USERNAME"], safe=""))')"
-export CCTV_PASSWORD_RTSP="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["CCTV_PASSWORD"], safe=""))')"
-
 mkdir -p config/generated
+# Stage all outputs before replacing any files, so invalid inputs leave the
+# previous working configuration available. Restrictive permissions apply at
+# creation time because the rendered YAML contains camera credentials.
+staging="$(mktemp -d config/generated/.prepare.XXXXXX)"
+trap 'rm -rf -- "$staging"' EXIT
 for service in go2rtc frigate; do
-  python3 scripts/camera_config.py render "config/${service}.yaml.template" | envsubst > "config/generated/${service}.yaml"
+  python3 scripts/camera_config.py render "config/${service}.yaml.template" > "$staging/${service}.yaml"
 done
-chmod 600 config/generated/*.yaml
-# Camera ids and display names for the web app (no addresses or credentials).
-python3 scripts/camera_config.py web-labels config/generated/cameras.json
-chmod 644 config/generated/cameras.json
+python3 scripts/camera_config.py web-labels "$staging/cameras.json"
+chmod 644 "$staging/cameras.json"
+for filename in go2rtc.yaml frigate.yaml cameras.json; do
+  mv -- "$staging/$filename" "config/generated/$filename"
+done
 echo "Generated ignored runtime configuration in config/generated/."

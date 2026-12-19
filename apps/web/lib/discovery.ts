@@ -1,5 +1,5 @@
 import { configuredCameraLabels } from "@/lib/camera-config";
-import { cameraForChannel, fallbackCameras, type Camera } from "@/lib/cameras";
+import { cameraForChannel, fallbackCameras, mergeCameras, type Camera } from "@/lib/cameras";
 import { nvrGet, withNvrFinder } from "@/lib/nvr";
 
 type RemoteDevice = {
@@ -28,13 +28,14 @@ function parseRemoteDevices(body: string) {
 }
 
 export async function discoverCameras(refresh = false) {
+  if (!process.env.NVR_HOST) return fallbackCameras(configuredCameraLabels());
   if (!refresh && cached && cached.expires > Date.now()) return cached.value;
 
   const value = withNvrFinder(async () => {
     const body = await nvrGet("/cgi-bin/configManager.cgi?action=getConfig&name=RemoteDevice");
     const cameras = parseRemoteDevices(body);
     if (cameras.length === 0) throw new Error("The NVR reported no enabled remote cameras");
-    return cameras;
+    return mergeCameras(cameras, configuredCameraLabels());
   }).catch((error) => {
     console.error("Camera discovery failed", error instanceof Error ? error.message : error);
     return fallbackCameras(configuredCameraLabels());

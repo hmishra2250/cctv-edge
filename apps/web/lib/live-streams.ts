@@ -100,17 +100,20 @@ export async function provisionLiveStreams(cameras: Camera[]) {
   const gateway = process.env.GO2RTC_INTERNAL_URL?.replace(/\/$/, "");
   const username = process.env.CCTV_USERNAME;
   const password = process.env.CCTV_PASSWORD;
-  const usable = cameras.filter((camera) => camera.host);
-  if (!gateway || !username || !password || usable.length === 0) return withCapabilities(cameras);
+  // Explicit sources are already registered by prepare-config. Preserve their
+  // raw aliases while still probing audio and preparing browser renditions.
+  const usable = cameras.filter(camera => camera.host ? username && password : process.env.CAMERAS_FILE);
+  if (!gateway || process.env.GATEWAY_READ_ONLY === "true" || usable.length === 0) return withCapabilities(cameras);
 
   const signature = usable.map((camera) => `${camera.id}:${camera.host}`).join("|");
   if (signature === provisionedSignature && Date.now() < capabilitiesExpireAt) return withCapabilities(cameras);
   if (provisioning) return provisioning;
 
-  const auth = `${encodeURIComponent(username)}:${encodeURIComponent(password)}`;
+  const auth = `${encodeURIComponent(username || "")}:${encodeURIComponent(password || "")}`;
   provisioning = (async () => {
     if (signature !== provisionedSignature) {
       for (const camera of usable) {
+        if (!camera.host) continue;
         const base = `rtsp://${auth}@${camera.host}:554/cam/realmonitor?channel=1`;
         await registerStream(gateway, `${camera.id}_low_src`, [`${base}&subtype=1`]);
         await registerStream(gateway, `${camera.id}_high_src`, [`${base}&subtype=0`]);
