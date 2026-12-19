@@ -9,6 +9,7 @@ import threading
 from dataclasses import asdict
 from datetime import datetime
 from html import escape
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
@@ -174,6 +175,12 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
         hint = hints.get(name, 'Leave blank if unknown.' if name in OPTIONAL else '')
         controls += f'<label for="{name}">{label}<span>{hint}</span><input type="number" id="{name}" name="{name}" min="{1 if name in INTEGERS else 0}" step="{step}"' + (f' max="{maximum}"' if maximum else '') + ('' if name in OPTIONAL else ' required') + f' value="{esc(values[name])}"></label>'
     controls += '<label class="vendor-input" for="vendor_csv">Optional vendor CSV comparison<span>Up to eight options and 512 cameras · complete new recorder and disk packages · continuous retention only</span><textarea id="vendor_csv" name="vendor_csv" rows="8" maxlength="8192" spellcheck="false" placeholder="' + ','.join(COLUMNS) + '">' + esc(values.get('vendor_csv', '')) + '</textarea></label>'
+    sample = Path(__file__).resolve().parents[1] / 'docs' / 'india-retail-sample.csv'
+    if sample.is_file():
+        controls += ('<div class="vendor-input"><button type="button" id="retail-example" data-csv="'
+                     + esc(sample.read_text(encoding='utf-8')) + '">Load India example</button>'
+                     '<p class="note">4 and 8 channels · WD Purple 4 TB · 20 Dec 2026. '
+                     'Clear the CSV field to load the example. Confirm prices and compatibility before quoting.</p></div>')
     output = ''
     if error:
         output = '<section class="error" role="alert"><h2>Check the assumptions</h2><p>' + esc(error) + '</p></section>'
@@ -227,6 +234,19 @@ window.addEventListener('beforeprint', () => {
   document.querySelectorAll('.vendor-card details').forEach(details => { details.open = true; });
 });
 const form = document.querySelector('form');
+const example = document.querySelector('#retail-example');
+const csvField = document.querySelector('#vendor_csv');
+if (example) {
+  function protectQuote() { example.disabled = csvField.value.trim() !== ''; }
+  protectQuote();
+  csvField.addEventListener('input', protectQuote);
+  example.addEventListener('click', () => {
+    if (csvField.value.trim()) return;
+    csvField.value = example.dataset.csv;
+    csvField.dispatchEvent(new Event('input', {bubbles: true}));
+    csvField.focus();
+  });
+}
 const printButton = document.querySelector('.print');
 if (!document.querySelector('#result')) printButton.disabled = true;
 form.addEventListener('input', () => {

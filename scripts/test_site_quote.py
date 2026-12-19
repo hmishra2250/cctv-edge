@@ -13,6 +13,15 @@ from compare_recorders import COLUMNS
 
 
 class QuoteTests(unittest.TestCase):
+    def test_dated_price_example_is_opt_in(self):
+        from pathlib import Path
+        sample = (Path(__file__).resolve().parents[1] / 'docs' / 'india-retail-sample.csv').read_text()
+        self.assertEqual(DEFAULTS['vendor_csv'], '')
+        self.assertIn('id="retail-example"', render(result=calculate(DEFAULTS)))
+        prices = compare_paste(dict(DEFAULTS, vendor_csv=sample, cameras='5', retention_days='14'))
+        self.assertEqual([v["total_inr"] for v in prices["ranked"]], ["23319", "44578"])
+        self.assertTrue(all("Example 20 Dec 2026" in v["sku"] for v in prices["ranked"]))
+
     def test_presets_match_planner(self):
         for count in (*range(1, 129), 129, 257, 425):
             self.assertEqual(calculate(dict(DEFAULTS, cameras=str(count))), plan(Site(cameras=count)))
