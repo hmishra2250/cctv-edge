@@ -1,0 +1,2229 @@
+{
+  "schema_version": 1,
+  "utc": "2026-12-19T20:27:19.779451+00:00",
+  "source_sha256": "f3aaeacc2dd5dfa774dcfd07ef26e0a88bcc26ba1f6aa30ddf63d380cf867831",
+  "environment": {
+    "python": "3.14.7",
+    "pillow": "12.3.0",
+    "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpus": 10,
+    "threads": "Pillow operations used here run synchronously on the calling thread"
+  },
+  "input": {
+    "size": [
+      640,
+      360
+    ],
+    "mode": "RGB",
+    "frames_per_clip": 24,
+    "clips_per_split": 11,
+    "development_seed": 42,
+    "held_out_seed": 173,
+    "hold_frames": 3,
+    "event_trigger_deadline_frames": 2
+  },
+  "repeats": 7,
+  "warmups": 1,
+  "timing_order": "rotate candidate order by repeat index",
+  "selection": "minimum development median CPU time among quality-passing settings, require held-out quality and CPU speedup >1.05",
+  "selected": "resize-160-sensitive",
+  "results": [
+    {
+      "split": "development",
+      "candidate": {
+        "name": "reference-repeat-conversion",
+        "width": 640,
+        "cached": false,
+        "threshold": 5,
+        "min_pixels": 6
+      },
+      "milliseconds": [
+        1076.304958,
+        735.236583,
+        682.029,
+        840.49825,
+        1091.153167,
+        655.084375,
+        1332.395709
+      ],
+      "median_ms": 840.49825,
+      "cpu_milliseconds": [
+        238.321167,
+        225.72725,
+        228.353625,
+        234.377208,
+        219.768084,
+        231.0165,
+        229.617417
+      ],
+      "median_cpu_ms": 229.617417,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 6,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": true,
+      "reference_speedup": 1.0,
+      "reference_cpu_speedup": 1.0
+    },
+    {
+      "split": "development",
+      "candidate": {
+        "name": "cache-previous-luma",
+        "width": 640,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 6
+      },
+      "milliseconds": [
+        931.745125,
+        626.227375,
+        668.999208,
+        619.276416,
+        1008.32975,
+        332.876458,
+        577.013333
+      ],
+      "median_ms": 626.227375,
+      "cpu_milliseconds": [
+        197.434375,
+        208.202417,
+        205.843042,
+        190.688542,
+        234.347041,
+        200.837125,
+        194.694875
+      ],
+      "median_cpu_ms": 200.837125,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 6,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": true,
+      "reference_speedup": 1.3421614633183354,
+      "reference_cpu_speedup": 1.1433016530185842
+    },
+    {
+      "split": "development",
+      "candidate": {
+        "name": "resize-320",
+        "width": 320,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 2
+      },
+      "milliseconds": [
+        499.936792,
+        625.294958,
+        889.340625,
+        1026.074125,
+        1353.722416,
+        293.59275,
+        422.606791
+      ],
+      "median_ms": 625.294958,
+      "cpu_milliseconds": [
+        203.166167,
+        202.513333,
+        208.427709,
+        200.136583,
+        228.886,
+        202.411333,
+        193.963334
+      ],
+      "median_cpu_ms": 202.513333,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.36363636363636365,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 1.344162845464684,
+      "reference_cpu_speedup": 1.1338385162027826
+    },
+    {
+      "split": "development",
+      "candidate": {
+        "name": "resize-160",
+        "width": 160,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        244.183625,
+        398.251958,
+        579.577167,
+        451.041709,
+        566.015917,
+        257.058583,
+        195.492916
+      ],
+      "median_ms": 398.251958,
+      "cpu_milliseconds": [
+        110.927375,
+        117.007042,
+        147.881708,
+        114.855875,
+        127.795958,
+        110.457083,
+        105.43575
+      ],
+      "median_cpu_ms": 114.855875,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.3371212121212121,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 2.1104685943565404,
+      "reference_cpu_speedup": 1.9991786837199228
+    },
+    {
+      "split": "development",
+      "candidate": {
+        "name": "resize-80",
+        "width": 80,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        273.549458,
+        255.94925,
+        317.028792,
+        369.179625,
+        476.7795,
+        296.930791,
+        154.979166
+      ],
+      "median_ms": 296.930791,
+      "cpu_milliseconds": [
+        74.513792,
+        92.285167,
+        78.499667,
+        77.384958,
+        86.836459,
+        79.626125,
+        74.6175
+      ],
+      "median_cpu_ms": 78.499667,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "small/small",
+          "low-contrast/low-contrast",
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 23,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.23958333333333334,
+        "analysis_duty_fraction": 0.17045454545454544,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 2.830620048427379,
+      "reference_cpu_speedup": 2.925075045222803
+    },
+    {
+      "split": "development",
+      "candidate": {
+        "name": "resize-160-sensitive",
+        "width": 160,
+        "cached": true,
+        "threshold": 1,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        267.904625,
+        337.516208,
+        301.212375,
+        550.088917,
+        494.387,
+        675.008042,
+        153.461958
+      ],
+      "median_ms": 337.516208,
+      "cpu_milliseconds": [
+        110.663417,
+        125.412125,
+        109.049667,
+        115.328583,
+        139.903709,
+        120.000959,
+        109.214
+      ],
+      "median_cpu_ms": 115.328583,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 5,
+                "last_trigger_frame": 5,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 4,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 2.4902455943686115,
+      "reference_cpu_speedup": 1.9909844639294667
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "reference-repeat-conversion",
+        "width": 640,
+        "cached": false,
+        "threshold": 5,
+        "min_pixels": 6
+      },
+      "milliseconds": [
+        506.040042,
+        973.270583,
+        944.436291,
+        400.37175,
+        270.4925,
+        256.846833,
+        326.126042
+      ],
+      "median_ms": 400.37175,
+      "cpu_milliseconds": [
+        213.967709,
+        218.302083,
+        244.718584,
+        236.825708,
+        222.531291,
+        218.136083,
+        230.75
+      ],
+      "median_cpu_ms": 222.531291,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 6,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": true,
+      "reference_speedup": 1.0,
+      "reference_cpu_speedup": 1.0
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "cache-previous-luma",
+        "width": 640,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 6
+      },
+      "milliseconds": [
+        276.127875,
+        313.753458,
+        346.446583,
+        240.697917,
+        219.923333,
+        194.267208,
+        247.623708
+      ],
+      "median_ms": 247.623708,
+      "cpu_milliseconds": [
+        197.593542,
+        210.340875,
+        212.342708,
+        206.678958,
+        197.4455,
+        189.418334,
+        199.44975
+      ],
+      "median_cpu_ms": 199.44975,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 6,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": true,
+      "reference_speedup": 1.6168554829976136,
+      "reference_cpu_speedup": 1.1157260964227833
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "resize-320",
+        "width": 320,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 2
+      },
+      "milliseconds": [
+        358.127,
+        372.3045,
+        794.027584,
+        241.306875,
+        183.807708,
+        186.489584,
+        222.62
+      ],
+      "median_ms": 241.306875,
+      "cpu_milliseconds": [
+        199.659708,
+        199.935541,
+        212.919708,
+        200.080583,
+        176.820667,
+        177.914375,
+        193.796166
+      ],
+      "median_cpu_ms": 199.659708,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.36363636363636365,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 1.6591808666868693,
+      "reference_cpu_speedup": 1.1145528220445962
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "resize-160",
+        "width": 160,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        196.021958,
+        151.858209,
+        762.102458,
+        277.275292,
+        112.782,
+        102.912833,
+        142.757125
+      ],
+      "median_ms": 151.858209,
+      "cpu_milliseconds": [
+        109.169125,
+        108.767459,
+        133.095375,
+        118.549917,
+        103.982292,
+        97.70675,
+        108.296208
+      ],
+      "median_cpu_ms": 108.767459,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.3371212121212121,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 2.6364840770642832,
+      "reference_cpu_speedup": 2.0459362850427536
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "resize-80",
+        "width": 80,
+        "cached": true,
+        "threshold": 5,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        308.947333,
+        376.401666,
+        280.294541,
+        132.68525,
+        65.316458,
+        77.122709,
+        73.820792
+      ],
+      "median_ms": 132.68525,
+      "cpu_milliseconds": [
+        76.280333,
+        79.368584,
+        77.437,
+        78.137916,
+        63.857584,
+        67.987833,
+        68.950583
+      ],
+      "median_cpu_ms": 76.280333,
+      "quality": {
+        "passed": false,
+        "missed_events": [
+          "small/small",
+          "low-contrast/low-contrast",
+          "tiny-faint/tiny-faint"
+        ],
+        "events": 7,
+        "negative_selected_frames": 23,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.23958333333333334,
+        "analysis_duty_fraction": 0.17045454545454544,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": null
+              }
+            ],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 3.017454841438668,
+      "reference_cpu_speedup": 2.9172826369281846
+    },
+    {
+      "split": "held_out",
+      "candidate": {
+        "name": "resize-160-sensitive",
+        "width": 160,
+        "cached": true,
+        "threshold": 1,
+        "min_pixels": 1
+      },
+      "milliseconds": [
+        272.2505,
+        248.664333,
+        380.571666,
+        185.805667,
+        109.027333,
+        156.403084,
+        103.004125
+      ],
+      "median_ms": 185.805667,
+      "cpu_milliseconds": [
+        109.686125,
+        109.770708,
+        110.244875,
+        115.072625,
+        103.837,
+        113.401375,
+        101.072083
+      ],
+      "median_cpu_ms": 109.770708,
+      "quality": {
+        "passed": true,
+        "missed_events": [],
+        "events": 7,
+        "negative_selected_frames": 46,
+        "negative_frames": 96,
+        "negative_selected_fraction": 0.4791666666666667,
+        "analysis_duty_fraction": 0.4128787878787879,
+        "clips": [
+          {
+            "clip": "small",
+            "events": [
+              {
+                "id": "small",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "low-contrast",
+            "events": [
+              {
+                "id": "low-contrast",
+                "start_frame": 5,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 9,
+            "selected_frames": 11,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "slow",
+            "events": [
+              {
+                "id": "slow",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 11,
+            "selected_frames": 13,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "brief",
+            "events": [
+              {
+                "id": "brief",
+                "start_frame": 7,
+                "last_trigger_frame": 7,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 4,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "boundary",
+            "events": [
+              {
+                "id": "boundary",
+                "start_frame": 8,
+                "last_trigger_frame": 10,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 8,
+            "selected_frames": 10,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "stationary-after-entry",
+            "events": [
+              {
+                "id": "stationary-after-entry",
+                "start_frame": 6,
+                "last_trigger_frame": 8,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 2,
+            "selected_frames": 6,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "tiny-faint",
+            "events": [
+              {
+                "id": "tiny-faint",
+                "start_frame": 7,
+                "last_trigger_frame": 9,
+                "delay_frames": 0
+              }
+            ],
+            "triggers": 4,
+            "selected_frames": 8,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "quiet",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "sensor-noise",
+            "events": [],
+            "triggers": 0,
+            "selected_frames": 0,
+            "frames": 24,
+            "negative_selected_frames": 0
+          },
+          {
+            "clip": "illumination",
+            "events": [],
+            "triggers": 11,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          },
+          {
+            "clip": "background-motion",
+            "events": [],
+            "triggers": 23,
+            "selected_frames": 23,
+            "frames": 24,
+            "negative_selected_frames": 23
+          }
+        ]
+      },
+      "exact_reference_decisions": false,
+      "reference_speedup": 2.1547876147394365,
+      "reference_cpu_speedup": 2.027237457555617
+    }
+  ],
+  "limitations": [
+    "Synthetic fixtures only, no real camera/detector/codec/GPU timing.",
+    "Reference is a simple repeated-conversion Pillow gate, not the deployed Frigate engine.",
+    "Generation excluded. RGB-to-luma, resizing, differences, histogram, state and hold decisions included.",
+    "Illumination and background movement produce false triggers in the reference.",
+    "A passing gate does not establish downstream semantic recall or camera capacity."
+  ]
+}

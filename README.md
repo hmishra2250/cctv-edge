@@ -3,6 +3,7 @@
 ## Edge pilot
 
 - [Browse 135 site sizes](docs/site-matrix.csv), [Indian market examples](docs/india-market.md) and [recorder limits](docs/recorder-options.md). Counting channels alone misses bandwidth, drive and analytics constraints.
+- [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.
 - [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.
 - [Compare recorder and disk prices](docs/compare-recorders.md) using the [supplier CSV template](docs/vendor-template.csv).
 - [Plan any site from 1 to 128 cameras and beyond](docs/varanasi.md). Reuse the recorder for continuous video where available. [Calculate and print an INR estimate](docs/site-quote.md).
