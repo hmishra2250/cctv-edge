@@ -28,6 +28,7 @@ command=args.command[1:] if args.command and args.command[0]=='--' else args.com
 output=root/(args.phase+'-output.log')
 started=time.monotonic()
 reason=None
+cleanup_errors=[]
 interrupted=False
 def stop_request(signum,frame):
  global interrupted
@@ -44,18 +45,26 @@ with output.open('w') as log:
   print(json.dumps(row),flush=True)
   if interrupted or cpu is None or cpu>=90000 or not ac or time.monotonic()-started>args.timeout:
    reason='interrupted' if interrupted else 'telemetry_unavailable' if cpu is None else 'thermal_limit' if cpu>=90000 else 'AC_lost' if not ac else 'timeout'
-   if args.container:
-    subprocess.run(['docker','kill',args.container],capture_output=True,timeout=15)
-    subprocess.run(['docker','rm','--force',args.container],capture_output=True,timeout=15)
    try:os.killpg(process.pid,signal.SIGTERM)
    except ProcessLookupError:pass
+   if args.container:
+    for action in (['kill'],['rm','--force']):
+     try:
+      done=subprocess.run(['docker',*action,args.container],capture_output=True,timeout=15)
+      if done.returncode and b'No such container' not in done.stderr:
+       cleanup_errors.append(action[0]+' failed')
+     except (OSError,subprocess.TimeoutExpired) as error:
+      cleanup_errors.append(action[0]+' '+type(error).__name__)
    try:process.wait(timeout=10)
    except subprocess.TimeoutExpired:
-    os.killpg(process.pid,signal.SIGKILL);process.wait()
+    try:os.killpg(process.pid,signal.SIGKILL)
+    except ProcessLookupError:pass
+    process.wait()
    break
   time.sleep(max(0,3-(time.monotonic()-tick)))
 last.write_text(str(time.time()))
 result={'phase':args.phase,'returncode':process.returncode,'reason':reason,'elapsed_seconds':round(time.monotonic()-started,2)}
+if cleanup_errors:result['cleanup_errors']=cleanup_errors
 (root/(args.phase+'-phase-result.json')).write_text(json.dumps(result,indent=2))
 print(json.dumps(result),flush=True)
 print(output.read_text()[-6000:],flush=True)

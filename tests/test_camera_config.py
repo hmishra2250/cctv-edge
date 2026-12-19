@@ -66,6 +66,15 @@ class StreamConfigTests(CameraFixtures, unittest.TestCase):
         template = 'ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\ncameras:\n  # @cameras:frigate'
         self.assertTrue(config.render(template, cameras).startswith('ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\n'))
 
+    def test_software_decode_does_not_change_sibling_or_record_input(self):
+        cameras = self.load(self.legacy(hwaccel='software', detect_stream='low'),
+                            dict(id='other', channel=2, host='192.0.2.20'))
+        rendered = config.render('ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\ncameras:\n  # @cameras:frigate', cameras)
+        self.assertEqual(rendered.count('hwaccel_args: []'), 1)
+        self.assertEqual(rendered.count('hwaccel_args: preset-intel-qsv-h265'), 2)
+        self.assertIn('front_low_src\n          roles: [detect]', rendered)
+        self.assertIn('front_high_src\n          roles: [record]', rendered)
+
     def test_low_detection_keeps_high_recording(self):
         camera = self.load(self.legacy(detect_stream='low', video_codec='h264'))[0]
         rendered = config.render('cameras:\n  # @cameras:frigate', [camera])

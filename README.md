@@ -4,6 +4,7 @@
 
 - [Browse 135 site sizes](docs/site-matrix.csv), [Indian market examples](docs/india-market.md) and [recorder limits](docs/recorder-options.md). Counting channels alone misses bandwidth, drive and analytics constraints.
 - [Check the mixed H.264 and HEVC Frigate test](docs/streams.md#two-core-retest-with-detector-activity). Both streams reached 3 FPS with detector activity at a two-core quota on Ubunex.
+- [Review the five-camera retest](docs/streams.md#five-camera-decoder-trials). Software decoding kept all five 360p feeds at 3 FPS or higher after startup with Intel GPU inference. The first two polls still showed skips. VAAPI had three HEVC crashes.
 - [Check a pilot capture](docs/frigate-pilot-acceptance.md) for missing cameras, skipped frames and sustained detection throughput.
 - [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.
 - [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.

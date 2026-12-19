@@ -6,7 +6,9 @@ umask 077
 if [[ ${1:-} == --help ]]; then
   echo 'FRIGATE_SMOKE_MODEL=/absolute/model.onnx ./run.sh [smoke|openvino]'
   echo 'Optional FRIGATE_SMOKE_ROOT, FRIGATE_SMOKE_SENSOR, FRIGATE_SMOKE_AC.'
-  echo "For smoke, FRIGATE_SMOKE_CORES=0.5|1|2 and FRIGATE_SMOKE_SAMPLES=3..10. Container inherits CPU affinity."
+  echo 'For smoke, FRIGATE_SMOKE_CAMERAS=2|5, FRIGATE_SMOKE_CORES=0.5|1|2, FRIGATE_SMOKE_SAMPLES=3..45.'
+  echo 'FRIGATE_SMOKE_DECODE=vaapi|software (default vaapi). Inference stays on Intel GPU.'
+  echo 'Defaults remain 2 cameras, 0.5 CPU cores, 3 samples. Container inherits CPU affinity.'
   exit 0
 fi
 mode=${1:-smoke}
@@ -41,11 +43,20 @@ export FRIGATE_SMOKE_ROOT
 exec 9>"$FRIGATE_SMOKE_ROOT/.run.lock"
 flock -n 9 || { echo 'Another reproduction owns this scratch directory' >&2; exit 2; }
 mkdir -p "$FRIGATE_SMOKE_ROOT/smoke/config" "$FRIGATE_SMOKE_ROOT/smoke/media"
-cp "$HERE/config.json" "$FRIGATE_SMOKE_ROOT/smoke/config/config.yml"
+if [[ $mode == smoke ]]; then
+  # A stopped rerun must never inherit a successful result from the prior run.
+  for file in smoke/results.json smoke/capture.jsonl smoke/frigate.log synthetic-frigate-phase-result.json; do
+    rm -f -- "$FRIGATE_SMOKE_ROOT/$file"
+  done
+  python3 "$HERE/helpers.py" prepare "$FRIGATE_SMOKE_ROOT"
+else
+  cp "$HERE/config.json" "$FRIGATE_SMOKE_ROOT/smoke/config/config.yml"
+fi
 date +%s > "$FRIGATE_SMOKE_ROOT/last-phase-finished"
 echo "Results stay in $FRIGATE_SMOKE_ROOT. Initial and inter-phase rest is at least 120 seconds."
 if [[ $mode == smoke ]]; then
-  exec python3 -u "$HERE/guard.py" --phase synthetic-frigate --timeout 240 --container "$FRIGATE_SMOKE_CONTAINER" -- nice -n 15 python3 -u "$HERE/driver.py"
+  phase_timeout=$(python3 "$HERE/helpers.py" timeout)
+  exec python3 -u "$HERE/guard.py" --phase synthetic-frigate --timeout "$phase_timeout" --container "$FRIGATE_SMOKE_CONTAINER" -- nice -n 15 python3 -u "$HERE/driver.py"
 fi
 exec python3 -u "$HERE/guard.py" --phase standalone-openvino --timeout 150 --container "$FRIGATE_SMOKE_CONTAINER" -- \
   docker run --pull=never --rm --name "$FRIGATE_SMOKE_CONTAINER" --network none --runtime runc \
