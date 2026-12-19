@@ -2,6 +2,7 @@
 
 ## Edge pilot
 
+- [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.
 - [Choose hardware, retention and budget for 2, 4, 8 or 16 cameras](docs/varanasi.md). Reuse the recorder for continuous video where available.
 - [Configure generic RTSP streams and optional substream detection](docs/streams.md). NVR archive and backfill require a compatible Dahua API. Other RTSP devices can supply live video and detection.
 - [Install the web app](docs/mobile.md), or evaluate the [Android](apps/android/README.md) and [iPhone](apps/ios/README.md) clients with a trusted private HTTPS origin.

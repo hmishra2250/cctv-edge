@@ -1,0 +1,55 @@
+{
+  "synthetic_only": true,
+  "image": "alexxit/go2rtc:1.9.9",
+  "image_id": "sha256:22a74793e08c5119934bd4c4c7c0cf81de58a9f01d1b2ecee4c9ddc6138f4e47",
+  "checked_at_utc": "2026-12-19T19:47:13.360444+00:00",
+  "node_version": "v22.23.4",
+  "fixture_sha256": {
+    "high": "1f9e1636b4393a540b6a1efcb6f824e6f4fb22d5aed0e682eb279020de07772d",
+    "low": "19bc7cff9ba4434c5a3e96b3912ddc49dc502a863f91977e65175d83e1dc1cf6"
+  },
+  "capture_seconds_per_stream": 20,
+  "streams": [
+    {
+      "quality": "high",
+      "http_status": 200,
+      "curl_exit": 28,
+      "elapsed_seconds": 20.003,
+      "captured_bytes": 10430273,
+      "video": {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "nb_read_frames": "298"
+      },
+      "ffmpeg_decoded_frames": 10,
+      "private_no_store": true,
+      "mp4_content_type": true
+    },
+    {
+      "quality": "low",
+      "http_status": 200,
+      "curl_exit": 28,
+      "elapsed_seconds": 20.006,
+      "captured_bytes": 1443731,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "nb_read_frames": "299"
+      },
+      "ffmpeg_decoded_frames": 10,
+      "private_no_store": true,
+      "mp4_content_type": true
+    }
+  ],
+  "limitations": [
+    "Synthetic H.264 fixtures only; no camera compatibility, concurrent capacity, WebRTC, HLS or browser playback coverage.",
+    "Tests the existing standalone build; does not rebuild source."
+  ],
+  "unauthorized_status": 401,
+  "login_status": 303,
+  "unlisted_stream_status": 404,
+  "passed": true,
+  "cleanup_complete": true
+}
