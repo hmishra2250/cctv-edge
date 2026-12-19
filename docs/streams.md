@@ -8,7 +8,7 @@ Existing entries with `host` retain main-stream detection and shared `CCTV_USERN
 
 Set `detect_stream` to `low` to decode the substream for detection. Frigate retains main-stream packets for event recordings, preserving clip resolution. Frigate snapshots use the detection stream, so snapshot detail decreases with the substream resolution. Omit `detect_stream` or set it to `high` to retain the previous behavior.
 
-`video_codec` describes the detection stream and selects `preset-intel-qsv-h264` or `preset-intel-qsv-h265`. Its default is `h265`. The pipeline still requires an Intel GPU and the configured OpenVINO detector. Generic RTSP support does not add support for other GPU families.
+`video_codec` describes the detection stream and selects `preset-intel-qsv-h264` or `preset-intel-qsv-h265`. Its default is `h265`. Per-camera `hwaccel` defaults to `qsv`. Set it to `vaapi` to use `preset-vaapi` on a camera whose QSV path fails. This overrides only that camera, leaving the site default and other cameras unchanged. VAAPI selects the decoder from the stream and can handle H.264 and H.265 where the Intel GPU and driver support those codecs. The pipeline still requires an Intel GPU and the configured OpenVINO detector. Generic RTSP support does not add support for other GPU families.
 
 A Dahua camera can use a H.264 substream while keeping its H.265 main stream.
 
@@ -55,11 +55,11 @@ The Frigate [camera configuration](https://docs.frigate.video/configuration/came
 
 ## Host validation on 20 December 2026
 
-The generator has 14 passing regression and integration tests covering legacy main-stream behavior, mixed generic and Dahua cameras, substream detect/main-stream record roles, codec selection, independent recorder channels, secret expansion, invalid URLs, YAML key injection, file permissions and preserving the previous files when validation fails. Run `python3 -m unittest discover -s tests -v` from the repository root.
+The generator has 16 passing regression and integration tests covering legacy main-stream behavior, mixed generic and Dahua cameras, substream detect/main-stream record roles, codec selection, independent recorder channels, secret expansion, invalid URLs, YAML key injection, file permissions and preserving the previous files when validation fails. Run `python3 -m unittest discover -s tests -v` from the repository root.
 
 The host exposes an Intel GPU at `renderD128` and a separate NVIDIA GPU at `renderD129`. Its running go2rtc instance has eight main and eight substream aliases. Bounded probes of all 16 raw aliases returned RTSP `404` with no video metadata. Separate TCP connection checks to each of the eight source camera RTSP ports timed out. Attempts to decode 2, 4 and 8 streams therefore failed before video decoding began. No camera media was stored, and the live services were left running.
 
-These checks establish a source connectivity blocker. They provide no measured throughput advantage, detection-quality result or capacity certification for a smaller computer. Repeat the comparison when those cameras are reachable, then compare representative events before enabling low-stream detection at a site. Sanitized probe and decoder results remain on the test host under `~/Dev/2026/edge-frigate-test/`.
+These checks establish a source connectivity blocker. They provide no measured throughput advantage, detection-quality result or capacity certification for a smaller computer. Repeat the comparison when those cameras are reachable, then compare representative events before enabling low-stream detection at a site. Sanitized probe and decoder results are retained outside version control.
 
 ### Synthetic Intel decode measurements
 
@@ -80,4 +80,39 @@ The values below are the mean of two runs. CPU seconds are summed across decoder
 
 These short tests demonstrate that the available Intel video path handles up to 16 synthetic streams for this workload. They do not establish Frigate capacity, object-detection accuracy, real-camera H.265 compatibility, long-term thermal stability, recording I/O or N100/N150 performance. Real-time pacing also prevents inferring maximum decode speed from elapsed time. Camera connectivity and an actual detector workload remain prerequisites for deployment sizing.
 
-The official `ghcr.io/blakeblackshear/frigate:0.17.2` image pull was attempted for isolated schema validation. Several layers completed, while two layers retried and the image remained unavailable after about twelve minutes. The pull process was stopped, leaving no image download running from this test. Generated high, low and mixed camera fixtures and a parser script remain in the isolated test directory. Validation against Frigate's actual 0.17.2 parser remains pending, so the new profiles were not applied to the live stack.
+### Official Frigate image validation
+
+The official `ghcr.io/blakeblackshear/frigate:0.17.2` amd64 image was downloaded into the isolated Ubuntu test directory. Its manifest matched the official image index, all ten compressed layer digests and uncompressed layer diff IDs passed verification, and Docker loaded image ID `sha256:fefe344ea78b6589c5a40c146b56d23449e35cc169408f3822657b89e8a5b585`. The verified amd64 manifest is `sha256:06e48c72f5af2887eafff09a4c53e8df9238827ae9e8df811cbdeaab1c7a4330`.
+
+The first verification attempt stopped after three seconds when CPU package temperature reached 92°C. After a two-minute unloaded break, the retry limited Python work to about 15% of one CPU core and streamed image data at no more than 24 MiB/s. Verification and import completed in 528 seconds, with 176 temperature samples ranging from 58°C to 68°C. Tests require AC power and a CPU temperature below 78°C for 30 seconds before starting, monitor every three seconds, stop at 90°C or AC loss, and leave at least 120 seconds between compute phases. No host services or daemon settings were changed. All Mac image staging files were released after their Ubuntu copies were verified.
+
+The image's actual `FrigateConfig.parse_yaml(..., install=False)` parser accepted generated high, low and mixed profiles, each with two cameras. Parsed input roles matched the intended combined or split detect/record configuration. The isolated parser container had networking disabled, no published ports, a 1 GiB memory limit and a 0.5 CPU quota. It used the standard runtime with NVIDIA device visibility explicitly disabled. Validation completed in three seconds after the thermal gate cleared.
+
+### Synthetic Frigate runtime results
+
+Three bounded smoke runs used Frigate API version `0.17.2-3d4dd3a`, the existing YOLOv9-t 320 ONNX model, synthetic files, Intel `renderD128`, a 0.5 CPU quota, 3 GiB memory and 256 MiB shared memory. Containers had networking disabled, no published ports, the standard runtime and NVIDIA visibility disabled. Each run collected three FPS samples eight seconds apart, then tested a manual event. All test containers were stopped and removed. No real camera footage was stored and the live stack was unchanged.
+
+| Synthetic case | Capture FPS | Process FPS | Skipped FPS | Detector FPS |
+| --- | --- | --- | --- | --- |
+| QSV H.264 | 0 | 0 | 0 | 0 |
+| VAAPI H.264 and HEVC, test pattern | 3.0–3.1 | 3.0–3.1 | 0 | 0 |
+| VAAPI H.264, moving box | 3.0–3.1 | 0.2 | 2.8–2.9 | 0 |
+| VAAPI HEVC, moving box | 3.1 | 0.2 | 2.9 | 0 |
+
+The QSV run failed with repeated decoder `get_buffer()` / invalid image-parameter errors. Both VAAPI cameras explicitly overrode the hardware preset while the global QSV default remained unchanged. This verifies the per-camera fallback with mixed H.264 and HEVC streams on this host. It does not establish support for every codec profile or camera. The generator's `hwaccel: "vaapi"` selector provides this choice without changing existing QSV defaults.
+
+Both VAAPI runs created a manual five-second `person` event successfully and retrieved its event metadata and MP4 clip with HTTP 200. FFprobe confirmed H.264 1920×1080 clips of 7,332,775 and 5,756,508 bytes while the detection inputs were 640×360. These events were created through the API and provide no evidence of automatic person recognition. The isolated test enabled one day of continuous retention to ensure a source recording; the supplied production configuration remains event-only.
+
+The moving-box fixture began with five seconds of black to allow motion calibration. It exposed a detector integration blocker: both streams continued capturing about 3 fps, while processing dropped to 0.2 fps and 2.8–2.9 fps were skipped. Detector throughput stayed zero. The reported 10 ms `inference_speed` was an unchanged startup value and is not a measured inference latency. These smoke runs did not pass the full detector acceptance checks.
+
+A separate probe in the same official image, with the same Intel device, model and 0.5 CPU quota, successfully enumerated `GPU.0`, read the `[1,3,320,320]` input / `[1,84,2100]` output model and compiled it in 19.42 seconds. Three zero-input calls returned finite outputs in 17.808, 6.423 and 13.108 ms. The full probe completed in 21 seconds at 62°C. This verifies standalone OpenVINO GPU execution; the half-core Frigate configuration still failed to process motion at the target rate. Neither the call timings nor the decode results certify sustained detection throughput or deployment capacity.
+
+## Two-core retest with detector activity
+
+On 20 December 2026 the [packaged synthetic reproduction](../scripts/frigate-smoke/README.md) ran for 123 seconds on Ubunex with a two-core CPU quota across six efficiency cores and a 3 GiB memory limit. It used the same pinned Frigate image, Intel GPU, YOLOv9-t 320 detector and VAAPI mixed H.264 / HEVC moving-box fixtures. [Recorded samples, limits and checks](frigate-two-camera.json) include startup. The CPU package ranged from 63 to 76°C. No live camera configuration was changed.
+
+- The first two statistics queries showed 0.2 skipped frames/s on each stream. The following eight showed zero skips and 3.0–3.1 processed frames/s. Polls were eight seconds apart. Some adjacent responses repeat the same server statistics.
+- Both cameras issued detector requests. The OpenVINO inference statistic ranged from 8.24 to 8.42 ms. A manual event returned a 6,277,121-byte H.264 1920×1080 clip with HTTP 200. A moving square cannot establish person recognition accuracy.
+- The two-core trial also used explicit CPU affinity and a longer sampling window. The evidence establishes a working combination, without identifying the minimum CPU quota. It does not certify 24-hour operation, thermal endurance, Wi-Fi reliability, a smaller processor or a higher camera count.
+
+For production planning, start with low-resolution detection and a packet-copied main stream. On this host choose per-camera VAAPI. Validate the exact camera codec and bitstream before rollout. Keep compression/recorder recording independent from the detector. Repeat on the proposed appliance with day/night video, simultaneous motion and power recovery before quoting guaranteed capacity.

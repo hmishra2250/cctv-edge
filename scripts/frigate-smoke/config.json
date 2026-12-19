@@ -1,0 +1,147 @@
+{
+  "auth": {
+    "enabled": false
+  },
+  "cameras": {
+    "synthetic": {
+      "ffmpeg": {
+        "hwaccel_args": "preset-vaapi",
+        "inputs": [
+          {
+            "input_args": "-stream_loop -1 -re",
+            "path": "/synthetic/synthetic-motion-h264.mp4",
+            "roles": [
+              "detect"
+            ]
+          },
+          {
+            "input_args": "-stream_loop -1 -re",
+            "path": "/synthetic/synthetic-high.mp4",
+            "roles": [
+              "record"
+            ]
+          }
+        ]
+      }
+    },
+    "synthetic_hevc": {
+      "ffmpeg": {
+        "hwaccel_args": "preset-vaapi",
+        "inputs": [
+          {
+            "input_args": "-stream_loop -1 -re",
+            "path": "/synthetic/synthetic-motion-hevc.mp4",
+            "roles": [
+              "detect",
+              "record"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "database": {
+    "path": "/media/frigate/frigate.db"
+  },
+  "detect": {
+    "enabled": true,
+    "fps": 3,
+    "height": 360,
+    "width": 640
+  },
+  "detectors": {
+    "ov": {
+      "device": "GPU",
+      "type": "openvino"
+    }
+  },
+  "ffmpeg": {
+    "hwaccel_args": "preset-intel-qsv-h265"
+  },
+  "logger": {
+    "default": "warning"
+  },
+  "model": {
+    "height": 320,
+    "input_dtype": "float",
+    "input_pixel_format": "rgb",
+    "input_tensor": "nchw",
+    "labelmap_path": "/labelmap/coco-80.txt",
+    "model_type": "yolo-generic",
+    "path": "/models/yolov9-t-320.onnx",
+    "width": 320
+  },
+  "mqtt": {
+    "enabled": false
+  },
+  "objects": {
+    "filters": {
+      "car": {
+        "min_score": 0.35,
+        "threshold": 0.55
+      },
+      "motorcycle": {
+        "min_score": 0.35,
+        "threshold": 0.55
+      },
+      "person": {
+        "min_score": 0.35,
+        "threshold": 0.55
+      }
+    },
+    "track": [
+      "person",
+      "car",
+      "motorcycle"
+    ]
+  },
+  "record": {
+    "alerts": {
+      "post_capture": 10,
+      "pre_capture": 5,
+      "retain": {
+        "days": 3,
+        "mode": "motion"
+      }
+    },
+    "continuous": {
+      "days": 1
+    },
+    "detections": {
+      "post_capture": 10,
+      "pre_capture": 5,
+      "retain": {
+        "days": 3,
+        "mode": "motion"
+      }
+    },
+    "enabled": true,
+    "motion": {
+      "days": 0
+    }
+  },
+  "review": {
+    "alerts": {
+      "labels": [
+        "person",
+        "car",
+        "motorcycle"
+      ]
+    }
+  },
+  "snapshots": {
+    "bounding_box": true,
+    "clean_copy": true,
+    "enabled": true,
+    "quality": 95,
+    "retain": {
+      "default": 3
+    }
+  },
+  "telemetry": {
+    "stats": {
+      "intel_gpu_stats": false
+    }
+  },
+  "version": "0.17-0"
+}

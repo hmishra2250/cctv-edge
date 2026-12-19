@@ -30,6 +30,7 @@ class CameraConfigTests(CameraFixtures, unittest.TestCase):
         rendered = config.render('cameras:\n  # @cameras:frigate', [camera])
         self.assertIn('rtsp://go2rtc:8554/front_high_src', rendered)
         self.assertIn('roles: [detect, record]', rendered)
+        self.assertIn('hwaccel_args: preset-intel-qsv-h265', rendered)
         self.assertNotIn('front_low_src', rendered)
 
     def test_replay_keeps_environment_placeholders(self):
@@ -52,6 +53,19 @@ class CameraConfigTests(CameraFixtures, unittest.TestCase):
             self.load(self.legacy(frigate={'ffmpeg': {}}))
 
 class StreamConfigTests(CameraFixtures, unittest.TestCase):
+    def test_hwaccel_is_selectable_per_camera_with_mixed_codecs(self):
+        cameras = self.load(self.legacy(),
+            dict(id='vaapi_h264', channel=2, host='192.0.2.12', hwaccel='vaapi', video_codec='h264', detect_stream='low'),
+            dict(id='vaapi_h265', channel=3, host='192.0.2.13', hwaccel='vaapi', video_codec='h265'),
+            dict(id='qsv_h264', channel=4, host='192.0.2.14', hwaccel='qsv', video_codec='h264'))
+        expected = ['preset-intel-qsv-h265', 'preset-vaapi', 'preset-vaapi', 'preset-intel-qsv-h264']
+        for camera, preset in zip(cameras, expected):
+            with self.subTest(camera=camera['id']):
+                block = '\n'.join(config._block('frigate', camera, '  '))
+                self.assertIn(f'hwaccel_args: {preset}', block)
+        template = 'ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\ncameras:\n  # @cameras:frigate'
+        self.assertTrue(config.render(template, cameras).startswith('ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\n'))
+
     def test_low_detection_keeps_high_recording(self):
         camera = self.load(self.legacy(detect_stream='low', video_codec='h264'))[0]
         rendered = config.render('cameras:\n  # @cameras:frigate', [camera])
@@ -94,7 +108,8 @@ class StreamConfigTests(CameraFixtures, unittest.TestCase):
                     'rtsp://192.0.2.1/live\nother: yes', 'rtsp://192.0.2.1/live#video=h264']:
             with self.subTest(url=url), self.assertRaises(SystemExit):
                 self.load(dict(id='generic', channel=1, rtsp_main=url))
-        for extra in [dict(detect_stream='sub'), dict(video_codec='av1'), dict(rtsp_channel=True),
+        for extra in [dict(detect_stream='sub'), dict(video_codec='av1'), dict(hwaccel='cuda'),
+                      dict(hwaccel=True), dict(rtsp_channel=True),
                       dict(frigate={'objects:\n  enabled': True})]:
             with self.subTest(extra=extra), self.assertRaises(SystemExit):
                 self.load(self.legacy(**extra))
@@ -147,10 +162,6 @@ class PrepareConfigTests(unittest.TestCase):
             self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()}, working)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class SiteScaleTests(CameraFixtures, unittest.TestCase):
     def test_generated_stream_roles_at_nonstandard_and_large_counts(self):
         for count in (1, 6, 15, 32, 128, 129, 425):
@@ -166,3 +177,6 @@ class SiteScaleTests(CameraFixtures, unittest.TestCase):
                 self.assertEqual(frigate.count("roles: [detect]"), count)
                 self.assertEqual(frigate.count("roles: [record]"), count)
                 self.assertIn(f"/cam_{count}_low_src", frigate)
+
+if __name__ == '__main__':
+    unittest.main()

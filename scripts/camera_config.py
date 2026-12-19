@@ -110,6 +110,9 @@ def load(path: pathlib.Path | None = None) -> list[dict]:
         codec = item.get("video_codec", "h265")
         if not isinstance(codec, str) or codec not in {"h264", "h265"}:
             raise SystemExit(f"{where}: video_codec must be h264 or h265")
+        hwaccel = item.get("hwaccel", "qsv")
+        if not isinstance(hwaccel, str) or hwaccel not in {"qsv", "vaapi"}:
+            raise SystemExit(f"{where}: hwaccel must be qsv or vaapi")
         rtsp_channel = item.get("rtsp_channel", 1)
         if isinstance(rtsp_channel, bool) or not isinstance(rtsp_channel, int) or rtsp_channel < 1:
             raise SystemExit(f"{where}: rtsp_channel must be 1 or higher")
@@ -128,7 +131,8 @@ def load(path: pathlib.Path | None = None) -> list[dict]:
         seen_channels.add(channel)
         cameras.append({
             "id": camera_id, "name": name, "channel": channel, "host": host, "frigate": frigate,
-            "detect_stream": detect_stream, "video_codec": codec, "rtsp_channel": rtsp_channel,
+            "detect_stream": detect_stream, "video_codec": codec, "hwaccel": hwaccel,
+            "rtsp_channel": rtsp_channel,
             **{key: item[key] for key in ("rtsp_main", "rtsp_sub") if key in item},
         })
     return cameras
@@ -167,6 +171,8 @@ def _block(kind: str, camera: dict, indent: str) -> list[str]:
     if kind == "frigate":
         # QSV must match the codec of the stream being decoded. A raw main
         # stream with record-only role is packet-copied without full decode.
+        preset = ("preset-vaapi" if camera["hwaccel"] == "vaapi"
+                  else f"preset-intel-qsv-{camera['video_codec']}")
         inputs = [
             f"{indent}      - path: rtsp://go2rtc:8554/{cid}_high_src",
             f"{indent}        roles: [detect, record]",
@@ -181,7 +187,7 @@ def _block(kind: str, camera: dict, indent: str) -> list[str]:
         return [
             f"{indent}{cid}:",
             f"{indent}  ffmpeg:",
-            f"{indent}    hwaccel_args: preset-intel-qsv-{camera['video_codec']}",
+            f"{indent}    hwaccel_args: {preset}",
             f"{indent}    inputs:",
             *inputs,
             *_overrides(camera, indent),

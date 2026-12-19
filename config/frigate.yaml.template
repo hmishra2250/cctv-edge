@@ -1,5 +1,6 @@
 # Render with ./scripts/prepare-config.sh. Per-camera detect_stream selects
 # main or substream decoding. Event recordings always use the main stream.
+# Per-camera hwaccel selects qsv (default) or vaapi on the Intel GPU.
 # Continuous recording stays on the NVR.
 version: "0.17-0"
 
@@ -31,9 +32,9 @@ model:
   path: /media/frigate/model_cache/yolov9-t-320.onnx
   labelmap_path: /labelmap/coco-80.txt
 
-# Camera streams are H.265. Frigate consumes the raw go2rtc aliases and
-# decodes them on the Intel iGPU, avoiding one CPU H.265-to-H.264 transcoder
-# per camera that is only needed for browser compatibility.
+# H.265 QSV remains the legacy default. Generated camera blocks select their
+# codec and optional VAAPI preset. Frigate decodes the raw go2rtc aliases on
+# the Intel iGPU, avoiding browser-compatibility transcoding for detection.
 ffmpeg:
   hwaccel_args: preset-intel-qsv-h265
 

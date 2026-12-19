@@ -1,0 +1,276 @@
+{
+  "utc": "2026-12-19T21:32:52.658184+00:00",
+  "synthetic_only": true,
+  "model": "yolov9-t-320.onnx",
+  "image": "ghcr.io/blakeblackshear/frigate:0.17.2",
+  "profile": "Per-camera VAAPI mixed H264/HEVC detection, H264 1920x1080 main record",
+  "cpu_quota_cores": 2.0,
+  "affinity": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "sample_count": 10,
+  "samples": [
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 2.8,
+        "skipped_fps": 0.2,
+        "detection_fps": 1.8
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.3,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.1,
+          "process_fps": 2.9,
+          "skipped_fps": 0.2,
+          "detection_fps": 1.8
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 2.8,
+        "skipped_fps": 0.2,
+        "detection_fps": 1.8
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.3,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.1,
+          "process_fps": 2.9,
+          "skipped_fps": 0.2,
+          "detection_fps": 1.8
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.0,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 1.7
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.28,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 1.7
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.0,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 1.7
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.28,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 1.7
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 3.1
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.31,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.1,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 3.1
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 3.1
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.31,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.1,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 3.1
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.0,
+        "process_fps": 3.0,
+        "skipped_fps": 0.0,
+        "detection_fps": 2.9
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.24,
+          "detection_start": 1797716035.560597
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.0,
+          "skipped_fps": 0.0,
+          "detection_fps": 2.9
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.0,
+        "process_fps": 3.0,
+        "skipped_fps": 0.0,
+        "detection_fps": 2.9
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.24,
+          "detection_start": 1797716035.560597
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.0,
+          "skipped_fps": 0.0,
+          "detection_fps": 2.9
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 1.6
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.42,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 1.5
+        }
+      }
+    },
+    {
+      "camera": {
+        "camera_fps": 3.1,
+        "process_fps": 3.1,
+        "skipped_fps": 0.0,
+        "detection_fps": 1.6
+      },
+      "detectors": {
+        "ov": {
+          "inference_speed": 8.42,
+          "detection_start": 0.0
+        }
+      },
+      "other_cameras": {
+        "synthetic_hevc": {
+          "camera_fps": 3.0,
+          "process_fps": 3.1,
+          "skipped_fps": 0.0,
+          "detection_fps": 1.5
+        }
+      }
+    }
+  ],
+  "manual_event_clip_probe": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080
+      }
+    ]
+  },
+  "checks": {
+    "frames_processed": true,
+    "detector_requests": true,
+    "detector_inference": true,
+    "mixed_hevc_frames": true,
+    "mixed_hevc_detector_requests": true,
+    "manual_event_created": true,
+    "clip_served": true,
+    "clip_main_resolution": true,
+    "synthetic_steady": true,
+    "synthetic_hevc_steady": true
+  },
+  "complete": true,
+  "manual_event_clip": {
+    "status": 200,
+    "bytes": 6277121
+  },
+  "cpu_temp_c_min_max": [
+    63.0,
+    76.0
+  ],
+  "guarded_phase": {
+    "phase": "synthetic-frigate",
+    "returncode": 0,
+    "reason": null,
+    "elapsed_seconds": 123.02
+  }
+}

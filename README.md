@@ -3,6 +3,7 @@
 ## Edge pilot
 
 - [Browse 135 site sizes](docs/site-matrix.csv), [Indian market examples](docs/india-market.md) and [recorder limits](docs/recorder-options.md). Counting channels alone misses bandwidth, drive and analytics constraints.
+- [Check the mixed H.264 and HEVC Frigate test](docs/streams.md#two-core-retest-with-detector-activity). Both streams reached 3 FPS with detector activity at a two-core quota on Ubunex.
 - [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.
 - [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.
 - [Check Indian hardware prices](docs/india-prices.md) and [try two priced recorder examples](docs/india-retail-sample.csv).
