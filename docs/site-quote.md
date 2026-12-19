@@ -14,6 +14,8 @@ The tool works without internet access. It uses Python's standard library, conta
 
 Choose **Load India example** with an empty CSV field to try [four priced packages](india-prices.md). This button never replaces a populated quote. The example date stays visible in the package names when printed. Choose **Calculate estimate** to compare them using your current site settings.
 
+If combining rows lowers the total, **Mixed recorder alternative** shows each group, the per-recorder load, disk margin and savings against the least expensive uniform option. [Worked examples for 9, 12, 13 and 16 cameras](compare-recorders.md#combining-recorder-sizes) explain the assumptions. Confirm that the proposed devices can be managed together before quoting.
+
 Download the [supplier CSV template](vendor-template.csv) and keep only relevant alternatives. The eight examples use [published ratings](recorder-options.md). Replace them with usable limits after reserves. Blank recording limits need separate confirmation from the supplier. Fill in compatible disk capacity and current unit prices in INR before [comparing complete recorder and disk packages](compare-recorders.md). The template deliberately prices nothing by default. Count each expense only once when combining the selected package with installation and analytics costs.
 
 ## What enters a quotation

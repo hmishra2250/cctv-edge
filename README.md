@@ -8,7 +8,7 @@
 - [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.
 - [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.
 - [Check Indian hardware prices](docs/india-prices.md), [price a five-camera site](docs/india-five-camera.md) and [try four priced recorder packages](docs/india-retail-sample.csv).
-- [Compare recorder and disk prices](docs/compare-recorders.md) using the [supplier CSV template](docs/vendor-template.csv).
+- [Compare uniform and mixed recorder packages](docs/compare-recorders.md) using the [supplier CSV template](docs/vendor-template.csv).
 - [Plan any site from 1 to 128 cameras and beyond](docs/varanasi.md). Reuse the recorder for continuous video where available. [Calculate and print an INR estimate](docs/site-quote.md).
 - [Configure generic RTSP streams and optional substream detection](docs/streams.md). NVR archive and backfill require a compatible Dahua API. Other RTSP devices can supply live video and detection.
 - [Install the web app](docs/mobile.md), or evaluate the [Android](apps/android/README.md) and [iPhone](apps/ios/README.md) clients with a trusted private HTTPS origin.

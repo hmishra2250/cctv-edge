@@ -53,19 +53,40 @@ Examples checked by tests follow.
 
 ## Scope of the estimate
 
-Each alternative uses one identical recorder model and one disk size throughout the package. Mixed recorder SKUs, existing-hardware credits, RAID, mirroring and shared storage require a different comparison. The result prices the entire package rather than subtracting installed equipment.
+Each numbered alternative uses one recorder model and one disk size throughout the package. The separate mixed calculation allows different complete packages across recorders. Existing-hardware credits, RAID, mirroring and shared storage require a different comparison. The result prices the entire package rather than subtracting installed equipment.
 
 The storage calculation includes the selected free-space allowance. Audio, exports, snapshots, database and filesystem overhead, redundancy, disk write speed and simultaneous playback need additional verification or allowance. Ensure quoted bays and disk sizes are supported together. Confirm codec, resolution, client limits, power, firmware and stream compatibility with the exact vendor model.
 
 The total includes only the supplied recorder and disk unit prices. Cameras, analytics machines, PoE, switches, cabling, UPS, installation, tax and support need separate budgeting unless included in the vendor unit prices. The result is conditional on the entered quote and measurements.
 
+## Combining recorder sizes
+
+For every possible camera count on a single unit, the allocator keeps the least expensive qualifying row and the smallest disk count on a price tie. It then covers the exact active camera count at minimum total cost, breaking ties by fewer recorders and then fewer disks. The same algorithm also runs once per vendor row for the original rankings. Each unit must satisfy its own channel, incoming, recording and storage limits. The mixed calculation never combines the recorder price from one offer with the disk price from another.
+
+The JSON field `mixed` holds the best assignment across all eligible rows, or null if none is feasible. The form and text CLI highlight it only for strictly lower cost. Supply compatible choices with enough stock. The calculation assumes equal loads, unlimited quantities at the supplied prices and no additional integration cost. Confirm common playback, management and maintenance arrangements. The current archive connector controls a single recorder per installation.
+
+Using the [four India examples](india-retail-sample.csv) at 2 Mbps average, 4 Mbps peak, 14 days, continuous recording and a 20% disk reserve gives the following recorder and disk costs. These prices exclude cameras, installation, compute and network equipment. Request a larger single-recorder quote too. The examples cover only 4- and 8-channel devices.
+
+| Cameras | Cheapest uniform package | Lowest across all rows | Cameras per unit and disk | Savings |
+| ---: | ---: | ---: | --- | ---: |
+| 9 | ₹35,656 | ₹34,626 | 5 on 2 TB and 4 on 2 TB | ₹1,030 |
+| 12 | ₹46,638 | ₹40,117 | 8 on 4 TB and 4 on 2 TB | ₹6,521 |
+| 13 | ₹46,638 | ₹41,147 | 8 on 4 TB and 5 on 2 TB | ₹5,491 |
+| 16 | ₹46,638 | ₹46,638 | 8 on 4 TB twice | ₹0 |
+
+Five streams on 2 TB have only 5.8% bitrate headroom above the required reserve. Check measured nighttime bitrate before relying on that saving.
+
+```sh
+python3 scripts/compare_recorders.py docs/india-retail-sample.csv --cameras 12 --bitrate-mbps 2 --peak-mbps 4 --retention-days 14 --json
+```
+
 ## Verification
 
 ```sh
-python3 -m unittest discover -s scripts -p 'test_compare_recorders.py' -v
+python3 -m unittest discover -s scripts -p 'test_*recorders.py' -v
 ```
 
-Ten lightweight tests cover central retention accounting, the 6 TB shortfall, whole disks, per-recorder storage, incoming and recording bandwidth bottlenecks, integer assignments for 1, 129, 257 and 425 cameras, price ranking, unusable options, omitted prices and structured CLI output. No camera, network or GPU access is needed.
+Nine mixed-package tests include an independent exhaustive search on small cases. Ten uniform-package tests cover central retention accounting, the 6 TB shortfall, whole disks, per-recorder storage, incoming and recording bandwidth bottlenecks, integer assignments for 1, 129, 257 and 425 cameras, price ranking, unusable options, omitted prices and structured CLI output. No camera, network or GPU access is needed.
 
 ## Paste a quote into the local form
 

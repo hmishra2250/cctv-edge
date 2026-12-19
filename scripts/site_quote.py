@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 from plan_site import Site, plan
-from compare_recorders import COLUMNS, Recorder, compare, number
+from compare_recorders import COLUMNS, Recorder, compare, compare_mixed, number
 
 # Labels and form constraints only. Calculations and validation live in plan_site.
 FIELDS = (
@@ -124,11 +124,22 @@ def compare_paste(values):
             raise ValueError('Vendor comparison requires a positive continuous retention horizon.')
         peak = float(values['peak_mbps'] or values['bitrate_mbps'])
         options = [compare(item, cameras, shared['nvr_capacity_tb'], peak) for item in vendors]
+        mixed = compare_mixed(vendors, cameras, shared['nvr_capacity_tb'], peak)
     finally:
         COMPARE_LOCK.release()
-    return {'ranked': sorted((item for item in options if item['status'] == 'priced'),
+    return {'mixed': mixed, 'ranked': sorted((item for item in options if item['status'] == 'priced'),
                              key=lambda item: (Decimal(item['total_inr']), item['units'], item['disks'], item['sku'])),
             'infeasible': [item for item in options if item['status'] != 'priced'], 'excluded': excluded}
+
+
+def margin_note(option):
+    margins = [g['installed_capacity_tb_each'] / g['required_capacity_tb_each'] - 1
+               for g in option['assignments'] if g['required_capacity_tb_each'] > 0]
+    if not margins or min(margins) >= 0.1:
+        return ''
+    return (f'<p class="note"><strong>Thin storage margin.</strong> The tightest recorder has '
+            f'{max(0, min(margins)):.1%} extra capacity above the requirement including the free-space reserve. '
+            'Check measured night bitrate, audio and filesystem overhead before quoting.</p>')
 
 
 def comparison_html(report, error=None):
@@ -140,17 +151,25 @@ def comparison_html(report, error=None):
     html = '<section class="vendor-result"><h3>Continuous recorder packages</h3><p>Independent comparison for continuous video over the base retention days. Each price covers the complete new recorder and disk package. These alternatives are excluded from the site estimate total above.</p>'
     if not report['ranked']:
         html += '<p>No priced feasible package could be ranked.</p>'
+    mixed = report.get('mixed')
+    if mixed and report['ranked']:
+        savings = Decimal(report['ranked'][0]['total_inr']) - Decimal(mixed['total_inr'])
+        if savings > 0:
+            html += (f'<article class="mixed-package"><h4>Mixed recorder alternative</h4>'
+                     f'<p><strong>₹{Decimal(mixed["total_inr"]):,.2f}</strong> · ₹{savings:,.2f} below the lowest single-package option</p><ul>')
+            for group in mixed['assignments']:
+                html += (f'<li>{group["units"]} × {esc(group["sku"])} · ₹{Decimal(group["subtotal_inr"]):,.2f}'
+                         f'<br>Per recorder · {group["cameras_each"]} cameras · {group["disks_each"]} disk(s) · '
+                         f'{group["required_capacity_tb_each"]:.3f} TB required / {group["installed_capacity_tb_each"]:.3f} TB installed'
+                         f' · {group["peak_mbps_each"]:.2f} peak Mbps</li>')
+            html += ('</ul>' + margin_note(mixed) + '<p>Confirm stock, interoperability and any separate management costs. '
+                     'The archive connector currently targets one recorder per installation.</p></article>')
     for index, option in enumerate(report['ranked'], 1):
         html += '<article class="vendor-card"><h4>' + str(index) + '. ' + esc(option['sku']) + '</h4><p><strong>₹' + esc(f"{Decimal(option['total_inr']):,.2f}") + '</strong> · ' + str(option['units']) + ' recorders · ' + str(option['disks']) + ' disks</p><p>Limiting inputs — ' + esc(', '.join(option['bottlenecks'])) + '</p><ul>'
         for group in option['assignments']:
             html += '<li>' + str(group['units']) + ' units × ' + str(group['cameras_each']) + ' cameras and ' + str(group['disks_each']) + ' disks each. Per unit ' + f"{group['required_capacity_tb_each']:,.3f} TB required / {group['installed_capacity_tb_each']:,.3f} TB installed, {group['peak_mbps_each']:,.2f} peak Mbps." + '</li>'
         html += '</ul>'
-        margins = [g['installed_capacity_tb_each'] / g['required_capacity_tb_each'] - 1
-                   for g in option['assignments'] if g['required_capacity_tb_each'] > 0]
-        if margins and min(margins) < 0.1:
-            html += (f'<p class="note"><strong>Thin storage margin.</strong> The tightest recorder has '
-                     f'{max(0, min(margins)):.1%} extra capacity above the requirement including the free-space reserve. '
-                     'Check measured night bitrate, audio and filesystem overhead before quoting.</p>')
+        html += margin_note(option)
         html += '<details open><summary>Supplied specs and price breakdown</summary><dl>'
         for label, value in {**option['specification'], 'recorder_unit_INR': option['recorder_inr'], 'disk_unit_INR': option['disk_inr'], 'recorders_total_INR': option['recorder_total_inr'], 'disks_total_INR': option['disk_total_inr']}.items():
             html += '<div><dt>' + esc(label.replace('_', ' ')) + '</dt><dd>' + esc(value) + '</dd></div>'
@@ -158,7 +177,7 @@ def comparison_html(report, error=None):
     for label in ('infeasible', 'excluded'):
         if report[label]:
             html += '<h4>' + label.capitalize() + '</h4><ul>' + ''.join('<li>' + esc(item['sku']) + ' — ' + esc(item['reason']) + '</li>' for item in report[label]) + '</ul>'
-    return html + '<p class="note">Confirm supplied specifications, supported disks, write speed, taxes and warranty. No existing-equipment credits, RAID or mixed recorder models are included. Audio, exports, filesystem overhead and redundancy need separate allowance. Peak defaults to average if left blank.</p></section>'
+    return html + '<p class="note">Confirm supplied specifications, supported disks, write speed, taxes and warranty. No existing-equipment credits or RAID are included. Numbered packages each use one vendor row. Audio, exports, filesystem overhead and redundancy need separate allowance. Peak defaults to average if left blank.</p></section>'
 
 
 def render(values=None, result=None, error=None, comparison=None, comparison_error=None):
@@ -236,7 +255,7 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
         )
     return '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CCTV Edge · Site estimate</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172823;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:12px 0}h2{line-height:1.2}p{max-width:72ch}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#3e6655}.intro{color:#52635c}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid #ced8cf;border-radius:16px;background:white}form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:.85rem;font-weight:600;min-width:0}label span{display:block;font-size:.75rem;font-weight:400;color:#52635c;min-height:1.2em}input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #97ab9e;border-radius:6px;font:inherit;color:inherit;background:white}.vendor-input{grid-column:1/-1}textarea{resize:vertical;font-size:.8rem;min-width:0}.vendor-card{border-top:1px solid #ced8cf;padding:12px 0}.vendor-card h4{margin:4px 0}.vendor-result{margin-top:24px}.vendor-card details{overflow-wrap:anywhere}.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}.check input{width:20px;margin:0}button{background:#1e513c;border:0;border-radius:8px;color:white;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}.actions{grid-column:1/-1}.print{background:white;color:#1e513c;border:1px solid #1e513c;margin:0 0 20px}.total{font-size:clamp(1.6rem,6vw,2.7rem);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.04em;margin:12px 0}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.capacity strong,.capacity span{display:block}.capacity strong{font-size:1.3rem}.capacity span{font-size:.8rem}.hardware{background:#edf5ef;padding:12px;border-radius:6px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #ddd;padding:8px 0}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}h3{margin:24px 0 8px;break-after:avoid}dt{min-width:0}li{margin:8px 0;font-size:.85rem}button:disabled{opacity:.5;cursor:default}.error{border-color:#ba4f37;color:#862d1b}.note{font-size:.85rem;color:#52635c}a{color:#1e513c}input:focus,select:focus,button:focus{outline:3px solid #e2b74c;outline-offset:2px}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:20px 12px}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:18px}form{gap:14px}}@media(max-width:380px){form{grid-template-columns:1fr}}@media print{@page{margin:14mm}body{background:white;font-size:10pt}main{padding:0;max-width:none}.layout{display:block}form{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:16px}input,select{padding:3px;border-color:#aaa}label{font-size:8pt}label span{font-size:7pt}.actions,.print,.intro,#updated,.vendor-input{display:none}.vendor-card details{display:block}.vendor-card details::details-content{content-visibility:visible;height:auto}.vendor-card{break-inside:auto}h1{font-size:22pt}.result{border:0;padding:0}h2{font-size:18pt}.total{font-size:28pt}.capacity div,li,dl div,label{break-inside:avoid}.result{break-inside:auto}h3{break-after:avoid}li{font-size:9pt}a{color:inherit}}
-</style></head><body><main><p class="eyebrow">CCTV Edge · Installer tools</p><h1>Plan a camera site</h1><p class="intro">Plan any camera count, from a small shop to a site with multiple edge nodes. Compare recorder limits independently. Enter measured bitrates and current supplier costs. All storage uses decimal TB.</p><button class="print" type="button" onclick="window.print()">Print / Save PDF</button><p id="updated" class="note" aria-live="polite">Calculate after editing before saving this estimate.</p><div class="layout"><form method="post" action="/">''' + controls + '<div class="actions"><button type="submit">Calculate estimate</button><p class="note">NVR reuse keeps continuous footage on the recorder. Event retention budgets clips on the edge machine. The same plan_site calculator powers this form.</p></div></form><div>' + output + '''</div></div><p class="note">This local tool estimates capacity and cost. Compute tiers require tests with the exact cameras, simultaneous activity and retention policy. Real-device playback, power recovery and production capacity remain site acceptance checks. The pilot uses synthetic video evidence where cameras are unavailable.</p></main><script>
+.mixed-package{border:1px solid currentColor;border-radius:12px;padding:0 16px;margin:16px 0;overflow-wrap:anywhere;break-inside:avoid}.mixed-package li{margin-bottom:10px}</style></head><body><main><p class="eyebrow">CCTV Edge · Installer tools</p><h1>Plan a camera site</h1><p class="intro">Plan any camera count, from a small shop to a site with multiple edge nodes. Compare recorder limits independently. Enter measured bitrates and current supplier costs. All storage uses decimal TB.</p><button class="print" type="button" onclick="window.print()">Print / Save PDF</button><p id="updated" class="note" aria-live="polite">Calculate after editing before saving this estimate.</p><div class="layout"><form method="post" action="/">''' + controls + '<div class="actions"><button type="submit">Calculate estimate</button><p class="note">NVR reuse keeps continuous footage on the recorder. Event retention budgets clips on the edge machine. The same plan_site calculator powers this form.</p></div></form><div>' + output + '''</div></div><p class="note">This local tool estimates capacity and cost. Compute tiers require tests with the exact cameras, simultaneous activity and retention policy. Real-device playback, power recovery and production capacity remain site acceptance checks. The pilot uses synthetic video evidence where cameras are unavailable.</p></main><script>
 window.addEventListener('beforeprint', () => {
   document.querySelectorAll('.vendor-card details').forEach(details => { details.open = true; });
 });

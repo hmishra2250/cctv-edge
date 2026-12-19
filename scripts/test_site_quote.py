@@ -116,6 +116,19 @@ class QuoteTests(unittest.TestCase):
 class VendorPasteTests(unittest.TestCase):
     csv = ','.join(COLUMNS) + '\nFictional,16,100,100,2,4,10000,5000\n'
 
+    def test_mixed_savings_only_when_cheaper_and_escaped(self):
+        from pathlib import Path
+        from site_quote import comparison_html
+        sample = (Path(__file__).resolve().parents[1] / 'docs' / 'india-retail-sample.csv').read_text()
+        values = dict(DEFAULTS, cameras='9', bitrate_mbps='2', peak_mbps='4', retention_days='14',
+                      vendor_csv=sample.replace('CP-UNR-104F1', '<img src=x>'))
+        html = comparison_html(compare_paste(values))
+        self.assertIn('₹34,626.00', html)
+        self.assertIn('₹1,030.00 below', html)
+        self.assertNotIn('<img src=x>', html)
+        self.assertIn('5.8% extra capacity', html.split('class="vendor-card"')[0])
+        self.assertNotIn('Mixed recorder alternative', comparison_html(compare_paste(dict(values, cameras='5'))))
+
     def test_shared_allocator_and_escaped_paste(self):
         values = dict(DEFAULTS, cameras='15', retention_days='14', vendor_csv=self.csv)
         result = compare_paste(values)
