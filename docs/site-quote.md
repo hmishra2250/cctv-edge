@@ -6,19 +6,25 @@ Run the installer form from the repository root with Python 3.10 or newer.
 python3 scripts/site_quote.py
 ```
 
-Open `http://127.0.0.1:8765` on the same computer. Choose 2, 4, 8 or 16 cameras, edit the assumptions, and select **Calculate estimate**. **Print / Save PDF** prints the result and its input assumptions. Editing a field hides the previous result and disables printing until the estimate is recalculated.
+Open `http://127.0.0.1:8765` on the same computer. Enter any positive whole number of cameras, edit the assumptions, and select **Calculate estimate**. **Print / Save PDF** prints the result and its input assumptions. Editing a field hides the previous result and disables printing until the estimate is recalculated.
 
 The tool works without internet access. It uses Python's standard library, contains its styles and script, and loads no external resources. It binds only to loopback. Stop it with Ctrl+C. `--port 0` chooses an available local port and prints its URL. A browser must stay connected to this local Python process to recalculate.
 
 ## What enters a quotation
 
+The camera field is editable for counts such as 1, 129, 257 or 425. Its example suggestions are 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96 and 128. Suggestions do not limit the camera count or select a recorder tier.
+
 The form calls `plan_site.plan(Site(...))` for validation, capacity, compute tiers, warnings and all monetary calculations. [The sizing guide](varanasi.md) explains the accounting. There is no separate browser calculation.
 
-- Enter average recording Mbps per camera and the base retention horizon. Select continuous, motion or event retention.
+- Enter average recording Mbps per camera, an optional measured peak Mbps per camera, and the base retention horizon. Select continuous, motion or event retention.
 - Enter event retention and the fraction of time covered by retained events, including pre/post capture. Motion and event fractions require measurements on representative footage.
 - Select NVR reuse when the existing recorder keeps continuous footage. The edge then budgets event clips independently. The base mode does not alter that NVR assumption.
 - Enter existing edge and NVR disk allocations independently. The result displays both required and additional capacity. Blank allocations are unknown and are budgeted as additional capacity.
-- Enter the quoted compute price in INR or leave it blank for the planner's provisional tier allowance. Replace the storage price per decimal TB with a supplier allowance. Add cameras, PoE, UPS, cabling, installation, support and taxes to the combined other-cost field as applicable.
+- Set the maximum cameras per edge node as a planning assumption, default 16. The result shows the number of nodes, maximum node load and exact host split as host count × cameras per host. More than 16 cameras actually allocated to a host requires a supplied total site compute quotation. This limit requires measurement on the proposed hardware.
+- Optionally enter a recorder's channel count and ingress Mbps specification together. An ingress limit requires an explicit channel rating. The result shows usable channels per recorder after the planner considers bitrate, recorder units, spare usable channels and a readable layout. Blank channel ratings use the planner's tier selection. Without a peak bitrate entry, peak ingress uses the average recording bitrate and the form calls out that assumption. Mixed recorder layouts show units × rated channels, with the largest unit's rating reported alongside the exact layout. An unverified bandwidth limit cannot certify recorder throughput.
+- Enter the **total site** compute price in INR or leave it blank for the planner's provisional allowance across the planned nodes. A supplied compute price covers all nodes and is never multiplied again. Replace the storage price per decimal TB with a supplier allowance. Add cameras, PoE, UPS, cabling, installation, support and taxes to the combined other-cost field as applicable.
+
+For NVR reuse, recorder units describe the total required across the site, including existing equipment. For edge-only recording, the recorder layout is a comparison. No recorder hardware purchase cost is added implicitly. Include any required new recorder prices in the supplied other costs.
 
 Disk cost is a linear allowance for the calculated shortfall. Purchase whole compatible drives and account for audio, exports, snapshots, filesystem overhead, endurance and redundancy separately. The default free-space allowance is 20%. The estimate is indicative and does not guarantee camera capacity or retention.
 
@@ -36,6 +42,8 @@ Hardware tiers are candidates for acceptance testing on the actual machine. Conf
 python3 -m unittest discover -s scripts -p 'test_site_quote.py' -v
 ```
 
-Eight tests verify planner parity for the four presets, NVR reuse and storage shortfall, custom prices, blank allowances, validation, escaped text, local HTTP calculation and rejected foreign origins/hosts. The HTTP server does not access camera streams or modify services.
+The stdlib tests verify planner parity for every count from 1 through 128 and counts 129, 257 and 425, typed optional recorder limits, node limits, total site compute prices, NVR reuse and storage shortfall, blank allowances, validation, escaped text, local HTTP calculation and rejected foreign origins/hosts. The HTTP server does not access camera streams or modify services.
 
-On 20 December 2026, WebKit and Chromium checks passed at 390×844 and 1440×1000. They exercised initial and edited quotations, NVR reuse, the ₹24,120 reference, preservation of inputs, stale-result hiding, print state, no horizontal overflow and zero external requests or JavaScript errors. Chromium also generated A4 PDFs. These were desktop browser checks with a phone-sized viewport.
+On 20 December 2026 the extended form was exercised through the private SSH forward in WebKit and Chromium at 390×844 and 1440×1000. The run checked the reference quote, invalidation after editing, NVR reuse, calculations for 1, 6, 15, 129, 425 and bandwidth-limited 128 cameras, print state, no horizontal overflow, no external requests and no JavaScript errors. Chromium also produced an A4 PDF. Both engines ran on desktop, including a phone-sized viewport.
+
+See [the matrix](site-matrix.csv) for initial comparisons and [the local evidence](india-market.md) for examples of partially populated recorders.

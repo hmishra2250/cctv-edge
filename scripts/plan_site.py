@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from fractions import Fraction
 from dataclasses import dataclass
 
 
@@ -24,6 +25,10 @@ class Site:
     compute_inr: float | None = None
     storage_inr_per_tb: float = 5000.0
     fixed_overhead_inr: float = 0.0
+    recorder_channels: int | None = None
+    recorder_mbps: float | None = None
+    peak_mbps: float | None = None
+    cameras_per_node: int = 16
 
 
 def _number(name, value, minimum=0.0, maximum=None):
@@ -31,6 +36,57 @@ def _number(name, value, minimum=0.0, maximum=None):
         raise ValueError(f"{name} must be finite")
     if value < minimum or (maximum is not None and value > maximum):
         raise ValueError(f"{name} is outside its allowed range")
+
+
+# Reference tiers for comparing quotes. An installed SKU overrides this list.
+CHANNEL_TIERS = (4, 8, 16, 32, 64, 128)
+
+
+def _layout(groups):
+    return " + ".join(f"{units} × {channels}" for units, channels in groups if units)
+
+
+def topology(site: Site) -> dict:
+    for name in ("cameras_per_node", "recorder_channels"):
+        value = getattr(site, name)
+        if name == "recorder_channels" and value is None:
+            continue
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"{name} must be a positive whole number")
+    peak = site.peak_mbps if site.peak_mbps is not None else site.bitrate_mbps
+    _number("peak_mbps", peak, site.bitrate_mbps)
+    if site.recorder_mbps is not None and site.recorder_channels is None:
+        raise ValueError("Enter the recorder channel rating with its incoming Mbps limit")
+    count = site.cameras
+    if site.recorder_channels is None:
+        # Use full 128-channel groups and size only the remainder to avoid a
+        # second 128-channel recorder for one extra stream.
+        full, rest = divmod(count, CHANNEL_TIERS[-1])
+        tail = next(t for t in CHANNEL_TIERS if t >= rest)
+        rated = usable = CHANNEL_TIERS[-1] if full else tail
+        units = full + int(bool(rest))
+        spare = tail - rest if rest else 0
+        layout = _layout([(units, rated)] if tail == rated or not rest else [(full, rated), (1, tail)])
+    else:
+        rated = usable = site.recorder_channels
+        if site.recorder_mbps is not None:
+            _number("recorder_mbps", site.recorder_mbps)
+            usable = min(rated, Fraction(str(site.recorder_mbps)) // Fraction(str(peak)))
+            if usable < 1:
+                raise ValueError("One camera exceeds the recorder incoming bandwidth limit")
+        units = (count + usable - 1) // usable
+        spare = units * usable - count
+        layout = _layout([(units, rated)])
+    nodes = (count + site.cameras_per_node - 1) // site.cameras_per_node
+    base, extra = divmod(count, nodes)
+    return {
+        "node_count": nodes, "max_node_cameras": base + int(bool(extra)),
+        "node_layout": _layout([(extra, base + 1), (nodes - extra, base)]),
+        "recording_mbps": count * site.bitrate_mbps, "peak_recording_mbps": count * peak,
+        "recorder_channels": rated, "recorder_units": units,
+        "usable_channels_per_recorder": usable, "spare_channels": spare,
+        "recorder_layout": layout,
+    }
 
 
 def plan(site: Site) -> dict:
@@ -72,16 +128,22 @@ def plan(site: Site) -> dict:
     edge_tb = edge_raw / (1 - site.free_fraction)
     nvr_tb = nvr_raw / (1 - site.free_fraction)
 
-    if site.cameras <= 4:
+    sizing = topology(site)
+    per_node = sizing["max_node_cameras"]
+    if per_node <= 4:
         tier = "Intel N100/N150 or refurbished Intel i5 with iGPU, 8–16GB RAM"
         budget = 17999.0
-    elif site.cameras <= 8:
+    elif per_node <= 8:
         tier = "Intel i5 with iGPU, 16GB RAM. N100/N150 requires representative load testing"
         budget = 22999.0
     else:
         tier = "Intel i5/Core Ultra with iGPU, 16–32GB RAM. Evaluate a dedicated detector"
         budget = 35000.0
-    compute = budget if site.compute_inr is None else site.compute_inr
+    if per_node > 16:
+        if site.compute_inr is None:
+            raise ValueError("Over 16 cameras per node requires a custom total site compute quote")
+        tier = "Custom server and detector sizing, validate under simultaneous load"
+    compute = budget * sizing["node_count"] if site.compute_inr is None else site.compute_inr
     # Existing NVR disks are treated as already owned. Only their shortfall is priced.
     nvr_extra = max(nvr_tb - (site.nvr_available_tb or 0.0), 0.0) if site.reuse_nvr else 0.0
     edge_extra = max(edge_tb - (site.available_tb or 0.0), 0.0)
@@ -92,6 +154,16 @@ def plan(site: Site) -> dict:
         "Duty factors are assumptions until measured on representative day/night and busy-scene footage.",
         "Storage cost is a linear estimate. Buy whole supported disks and verify their write endurance.",
     ]
+    if site.peak_mbps is None:
+        warnings.append("Peak input defaults to the average. Measure busy-scene peak Mbps per camera including overhead.")
+    if site.recorder_mbps is None:
+        warnings.append("Recorder layout checks channels only. Confirm incoming bandwidth, PoE, bays and playback limits.")
+    elif sizing["usable_channels_per_recorder"] < site.recorder_channels:
+        warnings.append("Incoming bandwidth reduces usable recorder inputs below the rated channel count.")
+    if sizing["recorder_units"] > 1:
+        warnings.append("Multiple recorders are required for this layout. Confirm usable storage separately on each recorder.")
+    if sizing["node_count"] > 1:
+        warnings.append("Node groups are a planning split. Budget networking and site integration separately.")
     if site.available_tb is not None and edge_tb > site.available_tb:
         warnings.append("Edge storage capacity is below the estimated requirement.")
     if site.reuse_nvr:
@@ -111,6 +183,7 @@ def plan(site: Site) -> dict:
     if site.fixed_overhead_inr == 0:
         warnings.append("Fixed overhead is excluded. Add cameras, PoE, UPS, cabling, enclosures, installation, support and taxes as applicable.")
     return {
+        **sizing,
         "cameras": site.cameras,
         "mode": site.mode,
         "reuse_nvr": site.reuse_nvr,
@@ -146,7 +219,11 @@ def main(argv=None):
     parser.add_argument("--reuse-nvr", action="store_true")
     parser.add_argument("--available-tb", type=float, help="existing edge disk allocation, decimal TB")
     parser.add_argument("--nvr-available-tb", type=float, help="existing NVR disk allocation, decimal TB")
-    parser.add_argument("--compute-inr", type=float, help="replace the provisional compute budget")
+    parser.add_argument("--compute-inr", type=float, help="total compute quote across all nodes")
+    parser.add_argument("--cameras-per-node", type=int, default=16, help="planning limit per analytics host")
+    parser.add_argument("--recorder-channels", type=int, help="actual channel rating per identical NVR")
+    parser.add_argument("--recorder-mbps", type=float, help="usable incoming Mbps per recorder, after reserves")
+    parser.add_argument("--peak-mbps", type=float, help="peak incoming Mbps per camera, including overhead")
     parser.add_argument("--storage-inr-per-tb", type=float, default=5000.0, help="planning allowance, replace with a local quote")
     parser.add_argument("--fixed-overhead-inr", type=float, default=0.0, help="camera/network/power/install/support/tax allowance, excluded by default")
     parser.add_argument("--json", action="store_true", help="emit structured output")
@@ -160,6 +237,9 @@ def main(argv=None):
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
         print(f"{result['cameras']} cameras, {result['mode']} retention")
+        print(f"Recorder comparison (units × channels) {result['recorder_layout']}, {result['spare_channels']} usable spare inputs")
+        print(f"Recording average {result['recording_mbps']:g} Mbps, design peak {result['peak_recording_mbps']:g} Mbps")
+        print(f"Analytics allocation (hosts × cameras) {result['node_layout']}")
         print(f"Edge capacity {result['edge_capacity_tb']:.3f} decimal TB")
         if result["reuse_nvr"]:
             print(f"Existing NVR capacity needed {result['nvr_capacity_tb']:.3f} decimal TB")

@@ -5,6 +5,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
+from unittest.mock import patch
 
 from plan_site import Site, plan
 from site_quote import DEFAULTS, Handler, calculate, render, values_from_form
@@ -12,7 +13,7 @@ from site_quote import DEFAULTS, Handler, calculate, render, values_from_form
 
 class QuoteTests(unittest.TestCase):
     def test_presets_match_planner(self):
-        for count in (2, 4, 8, 16):
+        for count in (*range(1, 129), 129, 257, 425):
             self.assertEqual(calculate(dict(DEFAULTS, cameras=str(count))), plan(Site(cameras=count)))
 
     def test_nvr_disk_delta_and_custom_prices(self):
@@ -39,9 +40,49 @@ class QuoteTests(unittest.TestCase):
         for body in ('cameras=4&cameras=16', 'unknown=0', 'site_name=' + 'x' * 121):
             with self.assertRaises(ValueError):
                 values_from_form(body)
-        for change in ({'cameras': '3'}, {'cameras': '2.5'}, {'free_fraction': '1'}, {'compute_inr': 'nan'}, {'retention_days': '-1'}):
+        for change in ({'cameras': '0'}, {'cameras': '-1'}, {'cameras': '2.5'}, {'recorder_channels': '2.5'}, {'cameras_per_node': '0'}, {'recorder_mbps': '-1'}, {'peak_mbps': 'nan'}, {'recorder_mbps': '100'}, {'cameras': '128', 'cameras_per_node': '32'}, {'free_fraction': '1'}, {'compute_inr': 'nan'}, {'retention_days': '-1'}):
             with self.assertRaises(ValueError):
                 calculate(dict(DEFAULTS, **change))
+
+    def test_new_limits_use_numeric_types_and_total_site_cost(self):
+        values = values_from_form('cameras=257&recorder_channels=32&recorder_mbps=100&peak_mbps=4&cameras_per_node=12&compute_inr=150000&reuse_nvr=true')
+        expected = Site(cameras=257, recorder_channels=32, recorder_mbps=100,
+                        peak_mbps=4, cameras_per_node=12, compute_inr=150000, reuse_nvr=True)
+        with patch('site_quote.plan', wraps=plan) as shared:
+            result = calculate(values)
+            shared.assert_called_once_with(expected)
+        self.assertEqual(result, plan(expected))
+        self.assertEqual(result['compute_inr'], 150000)
+        self.assertEqual(result['node_count'], 22)
+        self.assertLessEqual(result['max_node_cameras'], 12)
+
+    def test_blank_new_optional_limits_remain_none(self):
+        values = values_from_form('cameras=129&recorder_channels=&recorder_mbps=&peak_mbps=')
+        with patch('site_quote.plan', wraps=plan) as shared:
+            calculate(values)
+            site = shared.call_args.args[0]
+        self.assertIsNone(site.recorder_channels)
+        self.assertIsNone(site.recorder_mbps)
+        self.assertIsNone(site.peak_mbps)
+        self.assertEqual(site.cameras_per_node, 16)
+
+    def test_arbitrary_count_and_recorder_layout_render_separately(self):
+        for reuse in ('false', 'true'):
+            values = dict(DEFAULTS, cameras='425', recorder_channels='32',
+                          recorder_mbps='100', peak_mbps='4', reuse_nvr=reuse)
+            result = calculate(values)
+            html = render(values, result)
+            self.assertIn('type="number" id="cameras"', html)
+            self.assertIn('value="425"', html)
+            self.assertIn('datalist id="camera-examples"', html)
+            self.assertIn('value="96"', html)
+            self.assertIn('Edge nodes', html)
+            self.assertIn(result['node_layout'], html)
+            self.assertIn('Peak recording ingress', html)
+            self.assertIn('Spare usable channels', html)
+            self.assertIn(result['recorder_layout'], html)
+            self.assertIn('Required recorder layout' if reuse == 'true' else 'Recorder comparison', html)
+            self.assertIn('Recorder purchase prices are excluded', html)
 
     def test_user_text_is_escaped(self):
         values = dict(DEFAULTS, site_name='<img src=x onerror=alert(1)>')

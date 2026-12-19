@@ -2,6 +2,26 @@
 
 This is a planning guide verified on 20 December 2026. The calculator produces storage estimates and configurable hardware budgets. Representative camera tests are required before promising a customer a configuration or retention duration.
 
+## Which packages to offer first
+
+Start with two to four cameras for a small shop, five to eight for a shop with separate entrances or a stockroom, and nine to sixteen for a larger property. Sell the installed count the customer actually needs. Offer a single-camera option for a specific blind spot. Treat 17–32, 33–64, 65–128 and larger sites as surveyed jobs, with an explicit network, storage and compute design. These are suggested sales packages based on [Indian listings and Varanasi procurement examples](india-market.md). They are not market shares.
+
+A useful first demo is 6 cameras on an 8-input recorder. Another is 15 on a 16-input recorder, matching a [Varanasi bank requirement on page 71](https://punjabandsind.bank.in/system/uploads/tender/7911_2025070511461390889.pdf). At an assumed 2 Mbps per camera and 20% free space, 15 cameras need 2.835 TB for seven continuous days or 12.15 TB for 30 days. Two 4 TB disks without redundancy would cover about 19.75 days under those assumptions. The tender is evidence of requested hardware. Actual bitrate, RAID configuration and measured retention would change the result.
+
+## Count cameras separately from recorder inputs
+
+The [interactive estimator](site-quote.md) and CLI support any positive whole count. The [135-row reference matrix](site-matrix.csv) covers every count 1–128, followed by 129, 160, 192, 200, 256, 320 and 425. It assumes 2 Mbps average, 4 Mbps peak, seven days continuous on an existing recorder, thirty days of separate edge events at 5% duty, and 20% free space. Each row is a single scenario. The two storage columns refer to different devices.
+
+```sh
+python3 scripts/site_matrix.py --peak-mbps 4 --also 129 160 192 200 256 320 425 > docs/site-matrix.csv
+python3 scripts/plan_site.py --cameras 15 --recorder-channels 16 --reuse-nvr --nvr-available-tb 8 --event-days 30
+python3 scripts/plan_site.py --cameras 128 --recorder-channels 128 --recorder-mbps 400 --peak-mbps 4 --cameras-per-node 8
+```
+
+Without a specific SKU, the recorder comparison fills 128-input groups and sizes the final group using a 4/8/16/32/64/128 catalog. For 129 this gives 128 + 4 channels. Enter any actual channel rating, such as 10, 36, 256 or 320, to model identical recorders. With an incoming budget per recorder, usable inputs are the smaller of rated channels and the whole number of peak camera streams fitting the budget. Enter the lowest applicable incoming and recording limit after allowing for enabled AI features, extra streams and headroom. At 4 Mbps peak, 400 Mbps fits 100 streams even on a 128-channel recorder. The planner shows two identical units for 128 cameras, with 72 spare bandwidth-qualified inputs across the pair. Compare [the actual models](recorder-options.md) and verify drive bays, usable disk, PoE, outgoing throughput and playback limits separately.
+
+The analytics groups balance the active cameras across hosts. The default of at most 16 per host is a budgeting scenario. Lower it to a proven safe count for the actual hardware. 128 cameras at a limit of 16 yield eight hosts. This does not demonstrate a 128-camera deployment. The production archive connector targets a single compatible recorder per installation. Multi-recorder control and a unified cross-site event index are outside these calculator results. With explicit RTSP, retain a unique global camera ID and channel, and set the recorder-local path in the source URL. The renderer has regression tests through 425 generated cameras. The decoder trial went up to 16 concurrent synthetic feeds.
+
 ## Run the calculator
 
 The calculator uses Python's standard library and makes no changes to cameras, disks or services.
@@ -79,7 +99,7 @@ Observed online listings provide price bounds. Availability, warranty, delivery 
 
 Sources are [TechDomine](https://techdomine.in/product/dell-optiplex-3060-sff-core-i5-8th-gen-8gb-ram-256gb-ssd), [Yuva Computers](https://www.yuvacomputers.in/product/dell-optiplex-3060-core-i5-8th-gen-8gb-256gb), [N100 bundle variants](https://www.electroniksindia.com/products/shadow-by-skullsaints-mini-pc-12th-gen-intel-n100-4k-hdmi-dual-display-dual-band-wifi-bluetooth-4-2-micro-sd-card-support-large-cooling-fan), [WD Purple 2TB](https://mdcomputers.in/product/wd-purple-2tb-hard-drive-wd23purz), [WD Purple 4TB](https://mdcomputers.in/product/wd-purple-4tb-hard-drive-wd43purz), and [Nexa HDD listings](https://www.nexacctv.com/collections/hdds).
 
-The calculator defaults to compute planning allowances of INR 17,999 for up to four cameras, INR 22,999 for up to eight, and INR 35,000 above eight. Only the first allowance has the cited complete refurbished-PC price as a reference. The other allowances are estimates. The default INR 5,000/TB is a planning estimate. Set `--compute-inr` and `--storage-inr-per-tb` from actual quotes. Storage costs apply only to calculated capacity exceeding the existing allocations. Disk sizes and enclosure costs make real quotes nonlinear.
+Compute allowances are per host at the largest balanced group size. Use INR 17,999 up to four cameras, INR 22,999 up to eight and INR 35,000 for nine through sixteen. Larger groups require a custom quote. An explicit `--compute-inr` is the total across the site. Only the first allowance has the cited complete refurbished-PC price as a reference. The other allowances are estimates. The default INR 5,000/TB is a planning estimate. Set `--compute-inr` and `--storage-inr-per-tb` from actual quotes. Storage costs apply only to calculated capacity exceeding the existing allocations. Disk sizes and enclosure costs make real quotes nonlinear.
 
 Fixed overhead is **excluded by default**. Supply `--fixed-overhead-inr` for cameras, PoE switch, cabling, UPS, drive enclosure, installation, support and applicable taxes. A single allowance should reflect the customer's actual inventory. Operating electricity, internet, replacement stock and service margin need a separate commercial calculation. Do not present the calculator's total as a complete installed selling price.
 

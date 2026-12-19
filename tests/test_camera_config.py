@@ -149,3 +149,20 @@ class PrepareConfigTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SiteScaleTests(CameraFixtures, unittest.TestCase):
+    def test_generated_stream_roles_at_nonstandard_and_large_counts(self):
+        for count in (1, 6, 15, 32, 128, 129, 425):
+            with self.subTest(count=count):
+                cameras = self.load(*(dict(id=f"cam_{i}", channel=i,
+                    rtsp_main=f"rtsp://camera.invalid/{i}/main",
+                    rtsp_sub=f"rtsp://camera.invalid/{i}/sub",
+                    detect_stream="low") for i in range(1, count+1)))
+                streams = config.render("streams:\n  # @cameras:go2rtc", cameras)
+                self.assertEqual(streams.count("_high_src:"), count)
+                self.assertEqual(streams.count("_low_src:"), count)
+                frigate = config.render("cameras:\n  # @cameras:frigate", cameras)
+                self.assertEqual(frigate.count("roles: [detect]"), count)
+                self.assertEqual(frigate.count("roles: [record]"), count)
+                self.assertIn(f"/cam_{count}_low_src", frigate)
