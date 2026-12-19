@@ -1,3 +1,5 @@
 sku,channels,incoming_mbps,recording_mbps,bays,disk_tb,recorder_inr,disk_inr
 Example 20 Dec 2026 - CP-UNR-104F1 with WD44PURZ,4,80,80,1,4,4799,17490
 Example 20 Dec 2026 - CP-UNR-108F1 with WD44PURZ,8,80,80,1,4,5829,17490
+Example 20 Dec 2026 - CP-UNR-104F1 with WD23PURZ,4,80,80,1,2,4799,11999
+Example 20 Dec 2026 - CP-UNR-108F1 with WD23PURZ,8,80,80,1,2,5829,11999

@@ -18,8 +18,10 @@ Combine this basket with the [recorder, disk and optional computer](india-prices
 | Installation | Component arithmetic | INR |
 | --- | --- | ---: |
 | Add five new cameras where the existing NVR and disk have capacity | Cameras + switch + cable | ₹20,800 |
-| New recorder and disk | Above + CP-UNR-108F1 ₹5,829 + WD44PURZ 4 TB ₹17,490 | ₹44,119 |
-| Add an analytics computer to the new installation | Above + used Dell ₹17,500 | ₹61,619 |
+| New recorder with minimal storage | ₹20,800 + CP-UNR-108F1 ₹5,829 + WD23PURZ 2 TB ₹11,999 | ₹38,628 |
+| New recorder with more storage | ₹20,800 + CP-UNR-108F1 ₹5,829 + WD44PURZ 4 TB ₹17,490 | ₹44,119 |
+| Add a used Dell to the 2 TB installation | ₹38,628 + ₹17,500 | ₹56,128 |
+| Add a used Dell to the 4 TB installation | ₹44,119 + ₹17,500 | ₹61,619 |
 
 If the cameras, network and recorder are already installed, the incremental example is just ₹17,500 for the computer. Verify its decoder, detector, heat and [measured throughput](frigate-pilot-acceptance.md) on all five streams before promising coverage. The computer is optional for the recorder's own continuous recording. None of these totals include installation, maintenance or margin.
 
@@ -37,7 +39,7 @@ The [D-Link India cable datasheet](https://its.dlink.co.in/assets/patt_153906690
 
 Five main streams at a configured 2 Mbps total 10 Mbps. If each secondary stream is separately configured to 256 kbps, camera output totals approximately 11.28 Mbps before audio and protocol overhead. Direct secondary-stream analysis and main-stream recording are possible within the documented stream formats. Cross-brand recorder authentication, playback, events and stream concurrency still need a physical interoperability test.
 
-For continuous main-stream recording, five × 2 Mbps × 86,400 seconds ÷ 8 equals 108 GB per day in decimal units. Fourteen days requires 1.512 TB of video, or 1.89 TB nominal disk space with a 20% free-space allowance. Audio, container overhead, filesystem use and bitrate variation increase this estimate. Measured retention should determine the final disk choice. A 2 Mbps setting does not establish acceptable identification detail or low-light quality.
+For continuous main-stream recording, five × 2 Mbps × 86,400 seconds ÷ 8 equals 108 GB per day in decimal units. Fourteen days requires 1.512 TB of video, or 1.89 TB nominal disk space with a 20% free-space allowance. Audio, container overhead, filesystem use and bitrate variation increase this estimate. A 2 TB disk leaves just 88 GB of additional writes before crossing the 20% reserve. An average above 2.1164 Mbps per feed exhausts that room. For uncertain bitrates or future cameras, provision 4 TB. Measured retention should determine the final disk choice. A 2 Mbps setting does not establish acceptable identification detail or low-light quality.
 
 ## Hardware revision and sales status
 

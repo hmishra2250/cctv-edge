@@ -18,10 +18,10 @@ from compare_recorders import COLUMNS, Recorder, compare, number
 
 # Labels and form constraints only. Calculations and validation live in plan_site.
 FIELDS = (
-    ('bitrate_mbps', 'Average recording bitrate per camera · Mbps', '0.1', None),
-    ('peak_mbps', 'Peak recording bitrate per camera · Mbps', '0.1', None),
+    ('bitrate_mbps', 'Average recording bitrate per camera · Mbps', '0.001', None),
+    ('peak_mbps', 'Peak recording bitrate per camera · Mbps', '0.001', None),
     ('recorder_channels', 'Channels per recorder · optional limit', '1', None),
-    ('recorder_mbps', 'Ingress limit per recorder · Mbps', '0.1', None),
+    ('recorder_mbps', 'Ingress limit per recorder · Mbps', '0.001', None),
     ('cameras_per_node', 'Maximum cameras per edge node · planning assumption', '1', None),
     ('retention_days', 'Base retention · days', '1', None),
     ('event_days', 'Event retention · days', '1', None),
@@ -144,7 +144,14 @@ def comparison_html(report, error=None):
         html += '<article class="vendor-card"><h4>' + str(index) + '. ' + esc(option['sku']) + '</h4><p><strong>₹' + esc(f"{Decimal(option['total_inr']):,.2f}") + '</strong> · ' + str(option['units']) + ' recorders · ' + str(option['disks']) + ' disks</p><p>Limiting inputs — ' + esc(', '.join(option['bottlenecks'])) + '</p><ul>'
         for group in option['assignments']:
             html += '<li>' + str(group['units']) + ' units × ' + str(group['cameras_each']) + ' cameras and ' + str(group['disks_each']) + ' disks each. Per unit ' + f"{group['required_capacity_tb_each']:,.3f} TB required / {group['installed_capacity_tb_each']:,.3f} TB installed, {group['peak_mbps_each']:,.2f} peak Mbps." + '</li>'
-        html += '</ul><details open><summary>Supplied specs and price breakdown</summary><dl>'
+        html += '</ul>'
+        margins = [g['installed_capacity_tb_each'] / g['required_capacity_tb_each'] - 1
+                   for g in option['assignments'] if g['required_capacity_tb_each'] > 0]
+        if margins and min(margins) < 0.1:
+            html += (f'<p class="note"><strong>Thin storage margin.</strong> The tightest recorder has '
+                     f'{max(0, min(margins)):.1%} extra capacity above the requirement including the free-space reserve. '
+                     'Check measured night bitrate, audio and filesystem overhead before quoting.</p>')
+        html += '<details open><summary>Supplied specs and price breakdown</summary><dl>'
         for label, value in {**option['specification'], 'recorder_unit_INR': option['recorder_inr'], 'disk_unit_INR': option['disk_inr'], 'recorders_total_INR': option['recorder_total_inr'], 'disks_total_INR': option['disk_total_inr']}.items():
             html += '<div><dt>' + esc(label.replace('_', ' ')) + '</dt><dd>' + esc(value) + '</dd></div>'
         html += '</dl></details></article>'
@@ -179,7 +186,7 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
     if sample.is_file():
         controls += ('<div class="vendor-input"><button type="button" id="retail-example" data-csv="'
                      + esc(sample.read_text(encoding='utf-8')) + '">Load India example</button>'
-                     '<p class="note">4 and 8 channels · WD Purple 4 TB · 20 Dec 2026. '
+                     '<p class="note">4 and 8 channels · WD Purple 2 or 4 TB · 20 Dec 2026. '
                      'Clear the CSV field to load the example. Confirm prices and compatibility before quoting.</p></div>')
     output = ''
     if error:

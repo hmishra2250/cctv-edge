@@ -22,6 +22,7 @@ A second [used Dell i5-6500T 8GB/256GB listing at Sushwa][sushwa] showed **₹18
 
 | Exact drive, retailer | INR listing | Stock and condition evidence | GST / warranty caveats |
 | --- | ---: | --- | --- |
+| [WD Purple **2TB WD23PURZ**, MDComputers](https://mdcomputers.in/product/wd-purple-2tb-hard-drive-wd23purz) | **₹11,999** | In stock on 20 December 2026 | Inclusive of all taxes. Confirm delivery to the site and warranty. |
 | [WD Purple **4TB WD44PURZ**, MDComputers][wd4] | **₹17,490** | In stock; retailer Q&A says it sells new items | Inclusive of all taxes; advertised 3-year warranty. Free delivery displayed, subject to postcode serviceability. |
 | [Seagate SkyHawk **6TB ST6000VX009**, PrimeABGB][sky6] | **₹26,474** | Retail product offer; page says 3 left, add-to-cart enabled; not advertised as refurbished | GST inclusion was not established from product text; shipping extra if charged. Advertised 3-year warranty. |
 | [Seagate SkyHawk **AI 8TB ST8000VE001**, PrimeABGB][sky8] | **₹40,052** | Retail product offer; page says 2 left, add-to-cart enabled; not advertised as refurbished | GST inclusion unresolved. Page conflicts: specification says 3 years, additional information says 5 years. Verify invoice/serial warranty. This is the **AI** model, not evidence for the cheapest standard 8TB drive. |
@@ -79,7 +80,7 @@ Every total excludes cameras, PoE switch/injectors, cabling and terminations, ro
 
 ## Reproduce a comparison
 
-The [two-row example](india-retail-sample.csv) uses the check-date retail inputs above. The manufacturer specifies 80 Mbps incoming and recording with one SATA bay for both [CP-UNR-104F1](https://cpplusworld.com/cp-unr-104f1) and [CP-UNR-108F1](https://cpplusworld.com/cp-unr-108f1). These are rated maxima. Adjust for reserves, confirm compatibility of the disk and confirm delivered price before use. The 16-channel listing's hardware revision is ambiguous, so it is excluded from automatic ranking.
+The [four-row example](india-retail-sample.csv) uses the check-date retail inputs above. The manufacturer specifies 80 Mbps incoming and recording with one SATA bay for both [CP-UNR-104F1](https://cpplusworld.com/cp-unr-104f1) and [CP-UNR-108F1](https://cpplusworld.com/cp-unr-108f1). These are rated maxima. Adjust for reserves, confirm compatibility of the disk and confirm delivered price before use. The 16-channel listing's hardware revision is ambiguous, so it is excluded from automatic ranking.
 
 Paste the CSV into the [local planner](site-quote.md) or run this example.
 
@@ -87,4 +88,4 @@ Paste the CSV into the [local planner](site-quote.md) or run this example.
 python3 scripts/compare_recorders.py docs/india-retail-sample.csv --cameras 5 --bitrate-mbps 2 --peak-mbps 4 --retention-days 14
 ```
 
-Five inputs at those rates need 1.89 TB with 20% free space. The eight-channel option needs one recorder and one 4 TB disk for ₹23,319. Using only the four-channel option needs two recorder and disk pairs at ₹44,578. The difference is ₹21,259. These rows price new recording hardware only. Reuse a compatible recorder and disk if they meet the measured requirement.
+Five inputs at those rates need 1.89 TB with 20% free space. The eight-channel option with a 2 TB disk costs ₹17,828, leaving only 5.8% above the requirement. At 2.12 Mbps average per feed the 2 TB drive no longer covers all five cameras. The same recorder with one 4 TB disk costs ₹23,319. Two four-channel recorders with a 2 TB disk each cost ₹33,596. With a 4 TB disk each they cost ₹44,578. These rows price new recording hardware only. Reuse a compatible recorder and disk if they meet the measured requirement.

@@ -19,8 +19,18 @@ class QuoteTests(unittest.TestCase):
         self.assertEqual(DEFAULTS['vendor_csv'], '')
         self.assertIn('id="retail-example"', render(result=calculate(DEFAULTS)))
         prices = compare_paste(dict(DEFAULTS, vendor_csv=sample, cameras='5', retention_days='14'))
-        self.assertEqual([v["total_inr"] for v in prices["ranked"]], ["23319", "44578"])
+        self.assertEqual([v["total_inr"] for v in prices["ranked"]], ["17828", "23319", "33596", "44578"])
         self.assertTrue(all("Example 20 Dec 2026" in v["sku"] for v in prices["ranked"]))
+
+    def test_disk_price_changes_when_five_feeds_outgrow_two_tb(self):
+        from pathlib import Path
+        from site_quote import comparison_html
+        sample = (Path(__file__).resolve().parents[1] / 'docs' / 'india-retail-sample.csv').read_text()
+        values = dict(DEFAULTS, vendor_csv=sample, cameras='5', retention_days='14', peak_mbps='4')
+        self.assertIn('5.8% extra capacity', comparison_html(compare_paste(values)))
+        for rate, best in [('2.11', '17828'), ('2.12', '23319')]:
+            prices = compare_paste(dict(values, bitrate_mbps=rate))
+            self.assertEqual(prices['ranked'][0]['total_inr'], best)
 
     def test_presets_match_planner(self):
         for count in (*range(1, 129), 129, 257, 425):
