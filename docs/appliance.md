@@ -34,6 +34,19 @@ The second comparison used eight software-encoded synthetic fixtures, alternatin
 
 The Intel detector took 82.5% less time. The first three polls show startup loss, and the CPU run sometimes processed only 2.90 FPS. Both passed the short smoke checks. Neither meets the stricter full-window 3.00 FPS, zero skips and five-minute evidence rule. The 16 manual clips covered 12–14 seconds each and all 3,135 decoded positions matched from their join points. These generated loops cannot establish real event recall, archive coverage or N150 capacity.
 
+### Did one software decoder thread fix startup?
+
+**Keep the default thread policy.** With `FRIGATE_SMOKE_THREADS=1`, all eight active detection inputs reported one thread on the completed run. Other settings followed the eight-camera Intel test, with 45 requested polls instead of 15. The first attempt stopped when the CPU package sensor crossed the 90 °C guard. A cooled retry completed in 420.03 seconds. The full-window target still failed in polls 1 and 2.
+
+| Attempt | Polls | Captured span | Median detector | Minimum processed FPS | Max skipped FPS | Peak CPU |
+|---|---:|---:|---:|---:|---:|---:|
+| [Stopped](benchmarks/eight-one-thread-stopped.json) · [counters](benchmarks/eight-one-thread-stopped.jsonl) | 33 | 259.35 s | 8.39 ms | 2.70 | 0.30 | 96 °C |
+| [Retry](benchmarks/eight-one-thread-retry.json) · [counters](benchmarks/eight-one-thread-retry.jsonl) | 45 | 356.70 s | 8.61 ms | 2.70 | 0.30 | 81 °C |
+
+As a diagnostic, removing the first three polls leaves 332.38 seconds on the retry. All eight feeds then maintained at least 3 FPS with zero sampled skips. Startup remains part of acceptance. Inference time did not improve over the shorter 8.40 ms automatic-thread trial. The unequal durations and thermal interruption prevent a firm comparison of sustained performance. The GPU temperature was unavailable.
+
+The [clip check](benchmarks/eight-one-thread-clips.json) matched 1,665 of 1,665 decoded positions in eight 13–14 second full-resolution exports. These loops yielded only two distinct clip hashes. Clip verification and the startup failure can both be true because main-stream recording and low-stream analysis run separately. Keep recording independent of detector readiness. Test simultaneous starts, staggered reconnects and late joins with labelled incidents during startup before recommending an input-thread override.
+
 ## Select a profile
 
 Start with [the hardware probe](hardware-probe.md). Put one profile in the local `.env` file on Linux. Leave the camera list and source roles fixed while changing compute. Keep the same Compose file selection on subsequent starts, stops and replay runs.
