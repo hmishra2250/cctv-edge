@@ -14,6 +14,7 @@
 - [Check the mixed H.264 and HEVC Frigate test](docs/streams.md#two-core-retest-with-detector-activity). Both streams reached 3 FPS with detector activity at a two-core quota on Ubunex.
 - [Review the five-camera retest](docs/streams.md#five-camera-decoder-trials). Software decoding kept all five 360p feeds at 3 FPS or higher after startup with Intel GPU inference. The first two polls still showed skips. VAAPI had three HEVC crashes.
 - [Compare one and two CPU cores](docs/streams.md#one-core-retest) for the five-feed synthetic test. A one-core quota sustained the same steady throughput with greater startup losses.
+- [Compare direct H.264 and re-encoding](docs/streams.md#direct-h264-grid-trial) on four simultaneous low streams. Pixel checks include join offsets and startup failures.
 - [Reduce background polling](docs/mobile.md#reducing-background-work) and [control microphone discovery](docs/live-audio-cost.md) on larger sites.
 - [Check a pilot capture](docs/frigate-pilot-acceptance.md) for missing cameras, skipped frames and sustained detection throughput.
 - [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.

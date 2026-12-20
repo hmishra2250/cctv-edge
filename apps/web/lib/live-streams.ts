@@ -6,6 +6,7 @@ type StreamInfo = { producers?: StreamProducer[] | null };
 
 export const browserAudioGainDb = 20;
 const browserAudioGainTemplate = "audio_gain_20db";
+const audioProbeConcurrency = 4;
 
 let provisionedSignature = "";
 let provisioning: Promise<Camera[]> | undefined;
@@ -68,11 +69,14 @@ export async function inspectStreamAudio(gateway: string, stream: string) {
       cache: "no-store",
       signal: controller.signal,
     }).then((response) => { opened = response; }).catch(() => undefined);
-    await Promise.race([opening, new Promise((resolve) => setTimeout(resolve, 900))]);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    media = await readProfile(gateway, stream);
-    controller.abort();
-    await opened?.body?.cancel().catch(() => undefined);
+    try {
+      await Promise.race([opening, new Promise((resolve) => setTimeout(resolve, 900))]);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      media = await readProfile(gateway, stream);
+    } finally {
+      controller.abort();
+      await opened?.body?.cancel().catch(() => undefined);
+    }
   }
   return media;
 }
@@ -92,21 +96,35 @@ async function inspectAudio(gateway: string, cameraId: string) {
   return await inspectProfile(gateway, cameraId, "low") || await inspectProfile(gateway, cameraId, "high") || { live: false };
 }
 
-function withCapabilities(cameras: Camera[]) {
-  return cameras.map((camera) => ({ ...camera, audio: audioCapabilities.get(camera.id) || { live: false } }));
+async function inspectCameras(gateway: string, cameras: Camera[]) {
+  // A large site must not open every idle camera at once. A camera worker
+  // checks low and high sequentially and releases each consumer before moving on.
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(audioProbeConcurrency, cameras.length) }, async () => {
+    while (next < cameras.length) {
+      const camera = cameras[next++];
+      audioCapabilities.set(camera.id, await inspectAudio(gateway, camera.id));
+    }
+  }));
+}
+
+function withCapabilities(cameras: Camera[], audioEnabled: boolean) {
+  return cameras.map((camera) => ({ ...camera, audio: (audioEnabled && audioCapabilities.get(camera.id)) || { live: false } }));
 }
 
 export async function provisionLiveStreams(cameras: Camera[]) {
   const gateway = process.env.GO2RTC_INTERNAL_URL?.replace(/\/$/, "");
   const username = process.env.CCTV_USERNAME;
   const password = process.env.CCTV_PASSWORD;
+  const copyLow = new Set((process.env.LIVE_H264_LOW_COPY || "").split(",").map(id => id.trim()));
+  const audioEnabled = process.env.LIVE_AUDIO_DISCOVERY !== "false";
   // Explicit sources are already registered by prepare-config. Preserve their
   // raw aliases while still probing audio and preparing browser renditions.
   const usable = cameras.filter(camera => camera.host ? username && password : process.env.CAMERAS_FILE);
-  if (!gateway || process.env.GATEWAY_READ_ONLY === "true" || usable.length === 0) return withCapabilities(cameras);
+  if (!gateway || process.env.GATEWAY_READ_ONLY === "true" || usable.length === 0) return withCapabilities(cameras, audioEnabled);
 
-  const signature = usable.map((camera) => `${camera.id}:${camera.host}`).join("|");
-  if (signature === provisionedSignature && Date.now() < capabilitiesExpireAt) return withCapabilities(cameras);
+  const signature = JSON.stringify([gateway, audioEnabled, [...copyLow], usable.map((camera) => [camera.id, camera.host])]);
+  if (signature === provisionedSignature && Date.now() < capabilitiesExpireAt) return withCapabilities(cameras, audioEnabled);
   if (provisioning) return provisioning;
 
   const auth = `${encodeURIComponent(username || "")}:${encodeURIComponent(password || "")}`;
@@ -120,14 +138,16 @@ export async function provisionLiveStreams(cameras: Camera[]) {
       }
     }
 
-    const capabilities = await Promise.all(usable.map(async (camera) => [camera.id, await inspectAudio(gateway, camera.id)] as const));
-    for (const [cameraId, capability] of capabilities) audioCapabilities.set(cameraId, capability);
+    if (audioEnabled) await inspectCameras(gateway, usable);
+    else audioCapabilities.clear();
 
     for (const camera of usable) {
       const capability = audioCapabilities.get(camera.id);
       const audioSource = capability?.live ? browserAudioSource(`${camera.id}_${capability.source}_src`) : undefined;
       await registerStream(gateway, `${camera.id}_low`, [
-        `ffmpeg:${camera.id}_low_src#video=h264`,
+        copyLow.has(camera.id)
+          ? `rtsp://127.0.0.1:8554/${camera.id}_low_src?video=h264#media=video`
+          : `ffmpeg:${camera.id}_low_src#video=h264`,
         ...(audioSource ? [audioSource] : []),
       ]);
       await registerStream(gateway, `${camera.id}_high`, [
@@ -138,7 +158,7 @@ export async function provisionLiveStreams(cameras: Camera[]) {
 
     provisionedSignature = signature;
     capabilitiesExpireAt = Date.now() + 10 * 60_000;
-    return withCapabilities(cameras);
+    return withCapabilities(cameras, audioEnabled);
   })();
 
   try {

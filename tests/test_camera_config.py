@@ -66,6 +66,16 @@ class StreamConfigTests(CameraFixtures, unittest.TestCase):
         template = 'ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\ncameras:\n  # @cameras:frigate'
         self.assertTrue(config.render(template, cameras).startswith('ffmpeg:\n  hwaccel_args: preset-intel-qsv-h265\n'))
 
+    def test_direct_browser_stream_is_explicit_and_low_only(self):
+        cameras = self.load(self.legacy(), dict(id='other', channel=2, host='192.0.2.20'))
+        with patch.dict(os.environ, {'CCTV_USERNAME':'fixture','CCTV_PASSWORD':'fixture',
+                                     'LIVE_H264_LOW_COPY':'unused, front'}):
+            rendered = config.render('streams:\n  # @cameras:go2rtc', cameras)
+        self.assertIn('rtsp://127.0.0.1:8554/front_low_src?video=h264#media=video', rendered)
+        self.assertNotIn('ffmpeg:front_low_src', rendered)
+        self.assertIn('ffmpeg:front_high_src#video=h264#width=1280', rendered)
+        self.assertIn('ffmpeg:other_low_src#video=h264', rendered)
+
     def test_software_decode_does_not_change_sibling_or_record_input(self):
         cameras = self.load(self.legacy(hwaccel='software', detect_stream='low'),
                             dict(id='other', channel=2, host='192.0.2.20'))

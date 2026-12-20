@@ -148,3 +148,45 @@ The next run changed only the CPU quota from 2 to 1 with the same six eligible e
 At one core, polls 1 and 2 showed low processing rates and skips on every stream. The primary stream initially processed 1.4 FPS and skipped 1.8 FPS, compared with 2.8 and 0.2 respectively at two cores. The latter 40 samples spanned 316.66 seconds. No skipped frames were reported in that window. The full-run decoder log showed no crashes or read errors. Eight frames decoded from the start of each of five manual-event clips at H.264 1920×1080. Each camera had 39 recording segments indexed with no positive timestamp gaps. Temporary synthetic recordings were cleared after verification. All five clips and the reduced capture were retained.
 
 For a pilot keep the higher quota through startup until detection readiness is verified. Neither quota meets an all-polls zero-skip requirement. An adaptive reduction after stable operation is a candidate for longer tests. The runs took place at different times with different ambient load. They cannot establish a temperature benefit or identify a minimum CPU. The container excludes the production gateway, browser aliases, archive processing and web API. Repeat the [five-camera harness](../scripts/frigate-smoke/README.md) with `FRIGATE_SMOKE_CORES=1` to test this configuration.
+
+## Direct H.264 grid trial
+
+For a camera whose low stream **already** plays as H.264 on the target phones and browsers, a go2rtc RTSP video alias can avoid the browser encoder. [Measured four-stream trial](benchmarks/browser-streams.json), 20 December 2026, Ubunex. This option affects the dashboard low profile only. High view, the original camera stream and recorder retention remain unchanged.
+
+| Four simultaneous clients | FFmpeg H.264 re-encode | Direct H.264 |
+| --- | ---: | ---: |
+| Mean gateway CPU cores | 0.1775 | 0.0426 |
+| Median HTTP first byte | 1.840 s | 0.151 s |
+| Captured frames in eight responses | 854 | 889 |
+| Pixel-exact frames in source order | 0 | 889 |
+| Response bytes summed across all eight | 6,403,724 | 4,312,149 |
+
+Mean gateway CPU fell **76.0%** for this fixture. It is the sum of container CPU seconds divided by the sum of capture wall times, including stream startup. The gateway's four FFmpeg source readers count toward both measurements. The difference is 0.135 CPU cores, not a whole-appliance power or camera-count multiplier. The sample includes two fresh trials per mode in encode/direct/direct/encode order, four clients per trial, 7-second MP4 requests, an aggregate two-core quota on CPUs 18–21 and 768 MiB container memory. The test used software encoding and one synthetic 640×360, 15 FPS, 8-bit YUV420 source repeated under four independent input paths. No audio, live network, device decoder, WebRTC, HLS or long-duration load was tested.
+
+Each capture was independently decoded. SHA256 hashes of the decoded YUV frames were compared with the looping source at one fixed offset per response. All eight direct responses preserved the pixels and order from their respective join points. Seven began on frame zero. The eighth began on frame 15, missing the first second of source content. The re-encoded captures had different pixels. A hash mismatch does not quantify visible quality loss. HTTP first byte measures neither a rendered picture nor capture-to-screen latency. MP4 durations and frame counts vary with joining, buffering and source pacing.
+
+A separate preliminary run using a six-second clip with just one keyframe delivered only **23 frames** on a direct connection before the seven-second capture ended. It failed the 60-frame minimum. The successful one-second-keyframe fixture also changed the encoding settings and source content, so this is a warning about startup, not a controlled estimate of the effect of GOP alone. Validate join time and continuity repeatedly. Do not change camera encoding on an installation based on this test.
+
+### Enable only on verified streams
+
+In the local ignored `.env`, supply a comma-separated list of camera IDs. Leave it empty for the original behavior.
+
+```sh
+LIVE_H264_LOW_COPY=entrance,counter
+```
+
+For these IDs the generated and dynamically registered low video alias is `rtsp://127.0.0.1:8554/<id>_low_src?video=h264#media=video`. This is loopback **inside go2rtc**, using the [pinned RTSP source and filter syntax](https://github.com/AlexxIT/go2rtc/blob/fa580c516efa95770be2137855c3c3cf19b8092b/README.md#source-rtsp). [Audio discovery](live-audio-cost.md) can still add an independent Opus source. Keep H.265, incompatible profiles and unverified cameras off the list. There is no automatic fallback for a mislabelled camera. For a planned deployment run `scripts/prepare-config.sh`, load the regenerated gateway configuration and recreate the web app with its updated environment. Verify cold startup, playback, audio and reconnection on the actual devices. To roll back, clear the list and repeat the same deployment procedure.
+
+### Reproduce on the test host
+
+Use only a disposable synthetic test file. This harness requires Docker on Linux with cgroup v2, the locally cached go2rtc 1.9.9 image, CPUs 18–21, curl, FFmpeg and FFprobe. It publishes only the test HTTP port on loopback, removes its container on exit and records one trial at a time. A complete report contains four passing trials. Inspect sensors and apply the host's cooling and workload limits.
+
+```sh
+work=$(mktemp -d)
+ffmpeg -v error -nostdin -f lavfi -i 'testsrc2=size=640x360:rate=15' -t 6 -an \
+  -c:v libx264 -preset veryfast -threads 1 -crf 23 -g 15 -keyint_min 15 \
+  -sc_threshold 0 -bf 0 -pix_fmt yuv420p "$work/grid.mp4"
+python3 scripts/bench_browser_streams.py "$work/grid.mp4" "$work/report.json"
+```
+
+The input mounts have distinct filenames because the [pinned exec producer](https://github.com/AlexxIT/go2rtc/blob/fa580c516efa95770be2137855c3c3cf19b8092b/internal/exec/exec.go#L65) uses the command to derive the internal RTSP path. Identical commands caused collisions and HTTP 404s in an early harness run.

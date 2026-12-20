@@ -1,0 +1,152 @@
+{
+  "synthetic_only": true,
+  "image": "alexxit/go2rtc:1.9.9",
+  "image_id": "sha256:22a74793e08c5119934bd4c4c7c0cf81de58a9f01d1b2ecee4c9ddc6138f4e47",
+  "fixture_sha256": "dded3de2e81487e7d8fcc8e496a00bb23da08084b6a8b0d80c8c7c4762b7c8ee",
+  "trials": [
+    {
+      "mode": "encode",
+      "elapsed_s": 8.803684326005168,
+      "cpu_seconds": 1.650053,
+      "mean_cores": 0.18742755179509504,
+      "streams": [
+        {
+          "first_byte_s": 1.839946,
+          "bytes": 801790,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 1.834068,
+          "bytes": 801790,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 1.795935,
+          "bytes": 794204,
+          "frames": 106,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 1.839126,
+          "bytes": 801790,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "elapsed_s": 7.119104537006933,
+      "cpu_seconds": 0.30761299999999997,
+      "mean_cores": 0.04320950737567465,
+      "streams": [
+        {
+          "first_byte_s": 0.151526,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        },
+        {
+          "first_byte_s": 0.111469,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        },
+        {
+          "first_byte_s": 0.151477,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        },
+        {
+          "first_byte_s": 0.151444,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "elapsed_s": 7.118562925999868,
+      "cpu_seconds": 0.298556,
+      "mean_cores": 0.04194048758205857,
+      "streams": [
+        {
+          "first_byte_s": 0.150889,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        },
+        {
+          "first_byte_s": 0.111513,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        },
+        {
+          "first_byte_s": 0.650903,
+          "bytes": 478501,
+          "frames": 98,
+          "exact_source_frames_in_sequence": 98,
+          "first_source_frame": 15
+        },
+        {
+          "first_byte_s": 0.11134,
+          "bytes": 547664,
+          "frames": 113,
+          "exact_source_frames_in_sequence": 113,
+          "first_source_frame": 0
+        }
+      ]
+    },
+    {
+      "mode": "encode",
+      "elapsed_s": 9.823527998989448,
+      "cpu_seconds": 1.6570589999999998,
+      "mean_cores": 0.16868267695378508,
+      "streams": [
+        {
+          "first_byte_s": 1.856722,
+          "bytes": 801790,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 1.859729,
+          "bytes": 801790,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 1.814817,
+          "bytes": 794204,
+          "frames": 106,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        },
+        {
+          "first_byte_s": 2.85763,
+          "bytes": 806366,
+          "frames": 107,
+          "exact_source_frames_in_sequence": 0,
+          "first_source_frame": null
+        }
+      ]
+    }
+  ]
+}

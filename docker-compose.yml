@@ -15,6 +15,8 @@ services:
       NVR_HOST: ${NVR_HOST:-}
       NVR_USERNAME: ${NVR_USERNAME:-}
       NVR_PASSWORD: ${NVR_PASSWORD:-}
+      LIVE_AUDIO_DISCOVERY: ${LIVE_AUDIO_DISCOVERY:-true}
+      LIVE_H264_LOW_COPY: ${LIVE_H264_LOW_COPY:-}
       GO2RTC_INTERNAL_URL: http://go2rtc:1984
       FRIGATE_INTERNAL_URL: http://frigate:5000
       BACKFILL_QUEUE_DIR: /data/backfill

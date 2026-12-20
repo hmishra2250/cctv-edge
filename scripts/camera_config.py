@@ -158,11 +158,14 @@ def _block(kind: str, camera: dict, indent: str) -> list[str]:
             password = quote(os.environ["CCTV_PASSWORD"], safe="")
             rtsp = f"rtsp://{user}:{password}@{camera['host']}:554/cam/realmonitor?channel={camera['rtsp_channel']}"
             high, low = f"{rtsp}&subtype=0", f"{rtsp}&subtype=1"
+        copy_ids = {item.strip() for item in os.getenv("LIVE_H264_LOW_COPY", "").split(",")}
+        low_video = (f"rtsp://127.0.0.1:8554/{cid}_low_src?video=h264#media=video"
+                     if cid in copy_ids else f"ffmpeg:{cid}_low_src#video=h264")
         return [
             f"{indent}{cid}_low_src:",
             f"{indent}  - {json.dumps(low)}",
             f"{indent}{cid}_low:",
-            f"{indent}  - ffmpeg:{cid}_low_src#video=h264",
+            f"{indent}  - {low_video}",
             f"{indent}{cid}_high_src:",
             f"{indent}  - {json.dumps(high)}",
             f"{indent}{cid}_high:",
