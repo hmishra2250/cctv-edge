@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "fixture_sha256": "c05fd9f611112abf591eae3b9831d4023eb6091727c30e0480b7e16adf0ec274",
+  "images": 24,
+  "people": 57,
+  "small": 26,
+  "trials": [
+    {
+      "model": "LibreDEIMv2atto ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 13.565,
+      "matched": 22,
+      "small": 0,
+      "fp": 3,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2atto ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 36.353,
+      "matched": 22,
+      "small": 0,
+      "fp": 3,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2n ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 46.648,
+      "matched": 31,
+      "small": 5,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2n ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 201.09,
+      "matched": 31,
+      "small": 5,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2pico ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 14.126,
+      "matched": 26,
+      "small": 3,
+      "fp": 9,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDFINEn ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 15.068,
+      "matched": 41,
+      "small": 11,
+      "fp": 16,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRFDETRn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 123.943,
+      "matched": 32,
+      "small": 4,
+      "fp": 6,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRFDETRn ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 1259.878,
+      "matched": 32,
+      "small": 4,
+      "fp": 6,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRFDETRn ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 11.705,
+      "matched": 32,
+      "small": 4,
+      "fp": 6,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRTMDett ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 55.25,
+      "matched": 32,
+      "small": 7,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRTMDett ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 340.862,
+      "matched": 32,
+      "small": 7,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "YOLO26n community ONNX",
+      "device": "cpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 142.328,
+      "matched": 24,
+      "small": 1,
+      "fp": 1,
+      "terms": "agpl-3.0"
+    },
+    {
+      "model": "YOLO26n community ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 33.407,
+      "matched": 24,
+      "small": 1,
+      "fp": 1,
+      "terms": "agpl-3.0"
+    },
+    {
+      "model": "YOLO26n community ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 136.261,
+      "matched": 24,
+      "small": 1,
+      "fp": 1,
+      "terms": "agpl-3.0"
+    },
+    {
+      "model": "YOLO26n community ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 16.771,
+      "matched": 24,
+      "small": 1,
+      "fp": 1,
+      "terms": "agpl-3.0"
+    },
+    {
+      "model": "LibreYOLO9t ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 32.555,
+      "matched": 26,
+      "small": 3,
+      "fp": 2,
+      "terms": "mit"
+    },
+    {
+      "model": "LibreYOLO9t ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 179.877,
+      "matched": 26,
+      "small": 3,
+      "fp": 2,
+      "terms": "mit"
+    },
+    {
+      "model": "LibreYOLO9t ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 13.144,
+      "matched": 26,
+      "small": 3,
+      "fp": 2,
+      "terms": "mit"
+    },
+    {
+      "model": "LibreYOLOXn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 12.504,
+      "matched": 25,
+      "small": 1,
+      "fp": 1,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreYOLOXn ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 50.708,
+      "matched": 25,
+      "small": 1,
+      "fp": 1,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreYOLOXn ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 7.701,
+      "matched": 25,
+      "small": 1,
+      "fp": 1,
+      "terms": "apache-2.0"
+    }
+  ]
+}

@@ -1,4 +1,7 @@
 """Quotation validation uses the existing planner and exercises local HTTP boundaries."""
+import json
+from pathlib import Path
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -8,7 +11,7 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 from plan_site import Site, plan
-from site_quote import DEFAULTS, Handler, calculate, render, values_from_form, compare_paste, bounded_numeric
+from site_quote import lab_comparison, DEFAULTS, Handler, calculate, render, values_from_form, compare_paste, bounded_numeric
 from compare_recorders import COLUMNS
 
 
@@ -31,6 +34,25 @@ class QuoteTests(unittest.TestCase):
         for rate, best in [('2.11', '17828'), ('2.12', '23319')]:
             prices = compare_paste(dict(values, bitrate_mbps=rate))
             self.assertEqual(prices['ranked'][0]['total_inr'], best)
+
+    def test_lab_comparison_is_optional_escaped_and_does_not_set_a_price(self):
+        fields = dict(DEFAULTS, cameras='17', detect_fps='5', regions_per_frame='2')
+        original = calculate(fields)
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'lab.json'
+            self.assertEqual(lab_comparison(fields, source), '')
+            source.write_text('{}')
+            self.assertIn('unavailable', lab_comparison(fields, source))
+            trial = dict(model='<tag>', device='igpu', backend='openvino', precision='FP32',
+                         matched=25, small=1, fp=2, p95_ms=35)
+            source.write_text(json.dumps(dict(schema=1, images=24, people=57, small=26,
+                                              trials=[trial, dict(trial, p95_ms=222)])))
+            rendered = lab_comparison(fields, source)
+            self.assertIn('&lt;tag&gt;', rendered)
+            self.assertIn('<td>9</td>', rendered)
+            self.assertIn('Over budget', rendered)
+            self.assertNotIn('<tag>', rendered)
+        self.assertEqual(calculate(fields), original)
 
     def test_detection_measurement_changes_node_layout(self):
         fields = dict(DEFAULTS, cameras='17', detector_p95_ms='35', detect_fps='5', regions_per_frame='2')

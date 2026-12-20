@@ -4,16 +4,17 @@ import argparse
 import csv
 from decimal import Decimal, InvalidOperation
 import io
+import json
 import re
 import threading
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from html import escape
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
-from plan_site import Site, plan
+from plan_site import Site, plan, topology
 from compare_recorders import COLUMNS, Recorder, compare, compare_mixed, number
 
 # Labels and form constraints only. Calculations and validation live in plan_site.
@@ -184,6 +185,50 @@ def comparison_html(report, error=None):
     return html + '<p class="note">Confirm supplied specifications, supported disks, write speed, taxes and warranty. No existing-equipment credits or RAID are included. Numbered packages each use one vendor row. Audio, exports, filesystem overhead and redundancy need separate allowance. Peak defaults to average if left blank.</p></section>'
 
 
+def lab_comparison(values, source=None):
+    """Show an offline what-if. Never change the priced plan or supplied detector time."""
+    source = source or Path(__file__).resolve().parents[1] / 'docs/benchmarks/detector-lab.json'
+    if not source.is_file():
+        return ''
+    try:
+        report = json.loads(source.read_text(encoding='utf-8'))
+        if (report['schema'], report['images'], report['people'], report['small']) != (1, 24, 57, 26):
+            raise ValueError('Unexpected fixture')
+        labels = {'cpu': 'CPU', 'igpu': 'Intel UHD', 'cuda': 'RTX 4070 Laptop'}
+        trials = sorted(report['trials'], key=lambda r: (r['device'], r['p95_ms']))
+        rows = []
+        site = Site(cameras=int(values['cameras']), cameras_per_node=int(values['cameras_per_node']),
+                    detect_fps=float(values['detect_fps']), regions_per_frame=int(values['regions_per_frame']),
+                    detector_reserve=float(values['detector_reserve']))
+        for r in trials:
+            latency = r['p95_ms']
+            if (type(latency) not in (int, float) or not .001 <= latency <= 1e6
+                    or any(type(r[key]) is not int or r[key] < 0 for key in ('matched','small','fp'))
+                    or r['matched'] > 57 or r['small'] > min(r['matched'], 26) or r['matched']-r['small'] > 31):
+                raise ValueError('Invalid measurement')
+            try:
+                nodes = topology(replace(site, detector_p95_ms=latency))['node_count']
+            except ValueError:
+                nodes = 'Over budget'
+            title = f"{r['model']} · {labels[r['device']]} · {r['backend']} · {r['precision']}"
+            cells = (title, f'{latency:.2f}', r['matched'], r['small'], r['fp'], nodes)
+            rows.append('<tr>' + ''.join('<td>'+escape(str(v))+'</td>' for v in cells) + '</tr>')
+        if not rows:
+            return ''
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        return '<p class="note lab">Detector comparison unavailable. Check the local benchmark file.</p>'
+    return ('<details class="lab"><summary>Compare detector trials for this site</summary>'
+            '<p>Illustrative only. Prices and quote inputs stay unchanged. These times came from an i7-14700HX laptop, '
+            'Intel UHD and an RTX 4070 Laptop, with different CPU quotas. Test the installation hardware separately.</p>'
+            '<p>Each row uses your detection FPS, regions, time reserve and camera limit. '
+            'A tiled call already includes its five passes. Over budget means even one busy feed exceeds the allowance.</p>'
+            '<div class="lab-scroll" tabindex="0" role="region" aria-label="Lab results by detector">'
+            '<table><caption>24 public images · 57 people including 26 under 64 pixels · FP means false positives</caption>'
+            '<thead><tr><th>Model and device</th><th>p95 ms</th><th>Found</th><th>Small</th><th>FP</th><th>Hosts</th></tr></thead>'
+            '<tbody>'+''.join(rows)+'</tbody></table></div><p class="note">No stream decoding, tracking or site footage. '
+            'Verify license, runtime integration, missed incidents and false alarms before selecting a model.</p></details>')
+
+
 def render(values=None, result=None, error=None, comparison=None, comparison_error=None):
     values = values or DEFAULTS
     esc = lambda value: escape(str(value), quote=True)
@@ -259,10 +304,11 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
             + '</p><p>Compute price source — ' + esc(result['compute_price_source']) + '</p>'
             + definition(rows) + '<h3>Assumptions to verify</h3><ul>'
             + ''.join('<li>' + esc(warning) + '</li>' for warning in result['warnings']) + '</ul>'
-            + comparison_html(comparison, comparison_error) + '</section>'
+            + lab_comparison(values) + comparison_html(comparison, comparison_error) + '</section>'
         )
     return '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CCTV Edge · Site estimate</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172823;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:12px 0}h2{line-height:1.2}p{max-width:72ch}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#3e6655}.intro{color:#52635c}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid #ced8cf;border-radius:16px;background:white}form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:.85rem;font-weight:600;min-width:0}label span{display:block;font-size:.75rem;font-weight:400;color:#52635c;min-height:1.2em}input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #97ab9e;border-radius:6px;font:inherit;color:inherit;background:white}.vendor-input{grid-column:1/-1}textarea{resize:vertical;font-size:.8rem;min-width:0}.vendor-card{border-top:1px solid #ced8cf;padding:12px 0}.vendor-card h4{margin:4px 0}.vendor-result{margin-top:24px}.vendor-card details{overflow-wrap:anywhere}.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}.check input{width:20px;margin:0}button{background:#1e513c;border:0;border-radius:8px;color:white;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}.actions{grid-column:1/-1}.print{background:white;color:#1e513c;border:1px solid #1e513c;margin:0 0 20px}.total{font-size:clamp(1.6rem,6vw,2.7rem);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.04em;margin:12px 0}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.capacity strong,.capacity span{display:block}.capacity strong{font-size:1.3rem}.capacity span{font-size:.8rem}.hardware{background:#edf5ef;padding:12px;border-radius:6px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #ddd;padding:8px 0}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}h3{margin:24px 0 8px;break-after:avoid}dt{min-width:0}li{margin:8px 0;font-size:.85rem}button:disabled{opacity:.5;cursor:default}.error{border-color:#ba4f37;color:#862d1b}.note{font-size:.85rem;color:#52635c}a{color:#1e513c}input:focus,select:focus,button:focus{outline:3px solid #e2b74c;outline-offset:2px}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:20px 12px}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:18px}form{gap:14px}}@media(max-width:380px){form{grid-template-columns:1fr}}@media print{@page{margin:14mm}body{background:white;font-size:10pt}main{padding:0;max-width:none}.layout{display:block}form{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:16px}input,select{padding:3px;border-color:#aaa}label{font-size:8pt}label span{font-size:7pt}.actions,.print,.intro,#updated,.vendor-input{display:none}.vendor-card details{display:block}.vendor-card details::details-content{content-visibility:visible;height:auto}.vendor-card{break-inside:auto}h1{font-size:22pt}.result{border:0;padding:0}h2{font-size:18pt}.total{font-size:28pt}.capacity div,li,dl div,label{break-inside:avoid}.result{break-inside:auto}h3{break-after:avoid}li{font-size:9pt}a{color:inherit}}
+.result{min-width:0}.lab{contain:inline-size;margin-top:20px;min-width:0;max-width:100%;overflow-wrap:anywhere}.lab summary{cursor:pointer;font-weight:700}.lab-scroll{overflow:auto;max-width:100%;max-height:32em}.lab table{width:100%;border-collapse:collapse;font-size:.85rem}.lab th,.lab td{padding:8px;text-align:right;border-bottom:1px solid #d4ddd8;white-space:nowrap}.lab th{position:sticky;top:0;background:#e5efe9;color:#17372c}.lab td:first-child,.lab th:first-child{text-align:left}.lab caption{text-align:left;padding:8px 0}.lab tbody tr:hover{background:#ecf4ef}@media print{.lab{display:none}}
 .mixed-package{border:1px solid currentColor;border-radius:12px;padding:0 16px;margin:16px 0;overflow-wrap:anywhere;break-inside:avoid}.mixed-package li{margin-bottom:10px}</style></head><body><main><p class="eyebrow">CCTV Edge · Installer tools</p><h1>Plan a camera site</h1><p class="intro">Plan any camera count, from a small shop to a site with multiple edge nodes. Compare recorder limits independently. Enter measured bitrates and current supplier costs. All storage uses decimal TB.</p><button class="print" type="button" onclick="window.print()">Print / Save PDF</button><p id="updated" class="note" aria-live="polite">Calculate after editing before saving this estimate.</p><div class="layout"><form method="post" action="/">''' + controls + '<div class="actions"><button type="submit">Calculate estimate</button><p class="note">NVR reuse keeps continuous footage on the recorder. Event retention budgets clips on the edge machine. The same plan_site calculator powers this form.</p></div></form><div>' + output + '''</div></div><p class="note">This local tool estimates capacity and cost. Compute tiers require tests with the exact cameras, simultaneous activity and retention policy. Real-device playback, power recovery and production capacity remain site acceptance checks. The pilot uses synthetic video evidence where cameras are unavailable.</p></main><script>
 window.addEventListener('beforeprint', () => {
   document.querySelectorAll('.vendor-card details').forEach(details => { details.open = true; });
