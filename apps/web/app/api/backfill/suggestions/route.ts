@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
 
   const dayStart = localEpoch(`${date}T00:00:00`);
   const dayEnd = dayStart + 86400;
-  let aiEvents: FrigateEvent[] = (await listBackfillEvents()).map((event) => ({ camera: event.camera, start_time: event.startTime, end_time: event.endTime }));
+  let aiEvents: FrigateEvent[] = (await listBackfillEvents({ checkMedia: false })).map((event) => ({ camera: event.camera, start_time: event.startTime, end_time: event.endTime }));
   const origin = process.env.FRIGATE_INTERNAL_URL;
   if (origin) {
     try {

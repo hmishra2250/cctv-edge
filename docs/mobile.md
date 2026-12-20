@@ -30,3 +30,11 @@ PLAYWRIGHT_MODULE=file:///tmp/cctv-mobile-qa/node_modules/playwright/index.mjs \
 `MOBILE_QA_ORIGIN` changes the test server address. `MOBILE_QA_OUTPUT` changes the screenshot and JSON result directory, which defaults to `/tmp/cctv-mobile-qa`. For Chromium, omit `--webkit`, install its browser or set `CHROME_EXECUTABLE` to a local Chrome binary.
 
 This validation uses desktop browser engines with phone viewport and input emulation. Physical iPhone installation, physical Android installation, real camera codec playback and push notifications have not been validated by these tests. The home-screen web app has no native push notification integration.
+
+## Reducing background work
+
+The web dashboard suspends camera discovery, recording-index and event polling while hidden. It cancels pending fetches, ignores stale responses and refreshes once when visible again. It schedules the next request after a previous one settles. The view uses 60, 30 and 15 second intervals respectively. Past-day recording indexes refresh on visibility restoration without periodic requests. These changes do not stop recorder services.
+
+The events route now checks clip and snapshot availability only for events in the requested date window, retaining second-rounded deduplication across midnight. The gap suggestion route uses event metadata without inspecting either media file. A simulated 30-day history with 200 events per day required 12,000 file checks before date filtering and 400 with a one-day window. The check returned identical selected events. The gap query made no media checks. JSON indexes are still read on each request. These counts measure file checks, not elapsed time.
+
+From `apps/web`, run `npm test`, `node qa/backfill-cost.mjs` and `node qa/live-audio-cost.mjs`. See [audio discovery limits](live-audio-cost.md) for gateway concurrency. WebKit and Chromium also passed the phone-size mobile and live-player lifecycle suites on the local build with synthetic services.

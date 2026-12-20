@@ -8,6 +8,7 @@ import { LivePlayer } from "@/components/live-player";
 import { EventBrowser, type EdgeEvent } from "@/components/event-browser";
 import { SystemPanel } from "@/components/system-panel";
 import { BackfillPanel } from "@/components/backfill-panel";
+import { visiblePoll } from "@/lib/visible-poll";
 import { apiResponse } from "@/lib/client-api";
 import { zonedClock, zonedDate, zonedSecondOfDay } from "@/lib/time-zone";
 
@@ -145,15 +146,14 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
 
   useEffect(() => {
     let active = true;
-    const refresh = () => apiResponse("/api/cameras", { cache: "no-store" })
+    const refresh = (signal: AbortSignal) => apiResponse("/api/cameras", { cache: "no-store", signal })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Camera discovery failed")))
       .then((data: { cameras?: Camera[] }) => {
-        if (active && Array.isArray(data.cameras) && data.cameras.length > 0) setCameraList(data.cameras);
+        if (active && !signal.aborted && Array.isArray(data.cameras) && data.cameras.length > 0) setCameraList(data.cameras);
       })
       .catch(() => undefined);
-    void refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    return () => { active = false; window.clearInterval(timer); };
+    const stop = visiblePoll(refresh, 60_000);
+    return () => { active = false; stop(); };
   }, []);
 
   useEffect(() => () => {
@@ -164,49 +164,44 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
 
   useEffect(() => {
     let active = true;
-    let controller: AbortController | undefined;
-    const refresh = (background = false) => {
-      controller?.abort();
-      controller = new AbortController();
-      if (!background) {
+    let first = true;
+    const refresh = (signal: AbortSignal) => {
+      if (first) {
+        first = false;
         setIndexState("loading");
         setMessage("");
       }
-      apiResponse(`/api/recordings?camera=${encodeURIComponent(cameraId)}&date=${date}`, { signal: controller.signal, cache: "no-store" })
+      return apiResponse(`/api/recordings?camera=${encodeURIComponent(cameraId)}&date=${date}`, { signal, cache: "no-store" })
         .then(async (response) => {
           if (!response.ok) throw new Error("Recording index request failed");
           return response.json();
         })
         .then((data: { recordings: Recording[]; earliest: string | null }) => {
-          if (!active) return;
+          if (!active || signal.aborted) return;
           setRecordings(data.recordings);
           setEarliest(data.earliest);
           setIndexState("ready");
         })
         .catch((error) => {
-          if (active && error.name !== "AbortError") setIndexState("error");
+          if (active && !signal.aborted && error.name !== "AbortError") setIndexState("error");
         });
     };
-    refresh();
-    const timer = date === today ? window.setInterval(() => refresh(true), 30_000) : undefined;
-    return () => { active = false; controller?.abort(); if (timer) window.clearInterval(timer); };
+    const stop = visiblePoll(refresh, date === today ? 30_000 : undefined);
+    return () => { active = false; stop(); };
   }, [cameraId, date, indexRevision, today]);
 
   useEffect(() => {
     let active = true;
-    let controller: AbortController | undefined;
-    const refresh = () => {
-      controller?.abort();
-      controller = new AbortController();
+    const refresh = (signal: AbortSignal) => {
       const queryDate = view === "events" ? eventsDate : date;
       const query = queryDate ? `?date=${encodeURIComponent(queryDate)}` : "";
-      apiResponse(`/api/events${query}`, { signal: controller.signal, cache: "no-store" })
+      return apiResponse(`/api/events${query}`, { signal, cache: "no-store" })
         .then(async (response) => {
           if (!response.ok) throw new Error("Event request failed");
           return response.json();
         })
         .then((data: { source?: string; degraded?: boolean; events?: EdgeEvent[]; truncated?: boolean }) => {
-          if (!active) return;
+          if (!active || signal.aborted) return;
           setEdgeEvents({
             source: data.source || "unknown",
             status: data.source === "disabled" ? "disabled" : data.degraded ? "degraded" : "ready",
@@ -215,12 +210,11 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
           });
         })
         .catch((error) => {
-          if (active && error.name !== "AbortError") setEdgeEvents({ source: "unknown", status: "error", events: [], truncated: false });
+          if (active && !signal.aborted && error.name !== "AbortError") setEdgeEvents({ source: "unknown", status: "error", events: [], truncated: false });
         });
     };
-    refresh();
-    const timer = window.setInterval(refresh, 15_000);
-    return () => { active = false; controller?.abort(); window.clearInterval(timer); };
+    const stop = visiblePoll(refresh, 15_000);
+    return () => { active = false; stop(); };
   }, [date, eventsDate, view]);
 
   const coverage = useMemo(() => mergeCoverage(recordings), [recordings]);

@@ -132,3 +132,19 @@ For each variant the [offline checker](frigate-pilot-acceptance.md) evaluates al
 Both runs indexed 38 recording segments per camera in Frigate's recording database, with no positive inter-segment timestamp gaps in the index. The interval check used the difference between each segment start and the previous end, ordered by start per camera. The main video content was identical by design. Index continuity and clip prefixes cannot establish that every frame was present or validate source identity. Temporary synthetic segments were removed after these checks.
 
 For this workload start with software decoding of low-resolution streams plus Intel GPU inference. Test on the actual appliance with real streams, day and night, before promising capacity. This single comparison does not isolate the driver fault, guarantee alert accuracy, establish minimum CPU size or prove a particular mini PC can sustain five streams. The 3 GiB limit applies to the Frigate container, excluding the host and the rest of the stack.
+
+### One-core retest
+
+[Summary](benchmarks/five-software-one-core.json) · [45 polls](benchmarks/five-software-one-core.jsonl)
+
+The next run changed only the CPU quota from 2 to 1 with the same six eligible efficiency cores, 3 GiB container limit, software decoding, five mixed-codec substreams, Intel GPU detection and five packet-copied main streams. A quota limits aggregate CPU time. It does not pin the process to a single physical core or approximate a Raspberry Pi.
+
+| Synthetic Frigate run | Full 45 polls | Last 40 polls | Lowest processed FPS after startup | Median reported detector ms after startup | Sampled CPU package °C |
+| --- | --- | --- | ---: | ---: | --- |
+| VAAPI, two-core quota | Fail | Fail | 2.2 | 8.51 | 62–80 |
+| Software decode, two-core quota | Fail | Pass | 3.0 | 8.32 | 61–73 |
+| Software decode, one-core quota | Fail | Pass | 3.0 | 8.54 | 56–68 |
+
+At one core, polls 1 and 2 showed low processing rates and skips on every stream. The primary stream initially processed 1.4 FPS and skipped 1.8 FPS, compared with 2.8 and 0.2 respectively at two cores. The latter 40 samples spanned 316.66 seconds. No skipped frames were reported in that window. The full-run decoder log showed no crashes or read errors. Eight frames decoded from the start of each of five manual-event clips at H.264 1920×1080. Each camera had 39 recording segments indexed with no positive timestamp gaps. Temporary synthetic recordings were cleared after verification. All five clips and the reduced capture were retained.
+
+For a pilot keep the higher quota through startup until detection readiness is verified. Neither quota meets an all-polls zero-skip requirement. An adaptive reduction after stable operation is a candidate for longer tests. The runs took place at different times with different ambient load. They cannot establish a temperature benefit or identify a minimum CPU. The container excludes the production gateway, browser aliases, archive processing and web API. Repeat the [five-camera harness](../scripts/frigate-smoke/README.md) with `FRIGATE_SMOKE_CORES=1` to test this configuration.

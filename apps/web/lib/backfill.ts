@@ -147,7 +147,9 @@ export async function listBackfillJobs() {
   return enriched.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
-export async function listBackfillEvents() {
+export async function listBackfillEvents({
+  after = 0, before = Number.POSITIVE_INFINITY, checkMedia = true,
+}: { after?: number; before?: number; checkMedia?: boolean } = {}) {
   const directory = queueDirectory();
   await mkdir(directory, { recursive: true });
   const files = (await readdir(directory)).filter((name) => /^[a-z0-9-]+\.events\.json$/i.test(name));
@@ -160,14 +162,20 @@ export async function listBackfillEvents() {
     }
   }));
   const unique = new Map<string, BackfillEvent>();
-  for (const event of groups.flat().filter((item) => item.id && item.camera && item.label && item.startTime > 0)) {
+  for (const group of groups) for (const event of group) {
+    if (!event?.id || !event.camera || !event.label || !(event.startTime > 0)) continue;
+    // Include the adjacent second until rounded-time duplicates have been resolved.
+    if (event.startTime < after - 1 || event.startTime >= before + 1) continue;
     const key = `${event.camera}:${event.label}:${Math.round(event.startTime)}`;
     const previous = unique.get(key);
     if (!previous || (event.score || 0) > (previous.score || 0)) unique.set(key, event);
   }
+  const selected = [...unique.values()].filter(event => event.startTime >= after && event.startTime < before);
+  if (!selected.length) return [];
+  if (!checkMedia) return selected.map(event => ({ ...event, hasClip: false, hasSnapshot: false }));
   const mediaRoot = path.join(directory, "media");
   const mediaDirectories = new Set(await readdir(mediaRoot).catch(() => []));
-  return Promise.all([...unique.values()].map(async (event) => {
+  return Promise.all(selected.map(async (event) => {
     if (!mediaDirectories.has(event.id)) return { ...event, hasClip: false, hasSnapshot: false };
     const media = path.join(mediaRoot, event.id);
     const [hasClip, hasSnapshot] = await Promise.all([

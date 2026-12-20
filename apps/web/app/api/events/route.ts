@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
   const after = date ? zonedEpochMs(`${date}T00:00:00`, configuredTimeZone()) / 1000 : 0;
   const before = date ? after + 86400 : Number.POSITIVE_INFINITY;
-  const backfill = (await listBackfillEvents()).filter((event) => event.startTime >= after && event.startTime < before);
+  const backfill = await listBackfillEvents({ after, before });
   const origin = process.env.FRIGATE_INTERNAL_URL;
   if (!origin) return NextResponse.json({ source: backfill.length ? "backfill" : "disabled", events: backfill, truncated: false });
   try {
