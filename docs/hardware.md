@@ -1,46 +1,22 @@
-# Hardware: what to run it on
+# Selecting an analytics host
 
-Decision (October 2026): the target is a small Intel mini PC with an N150 or newer CPU, running the current configuration unchanged. An N100 is the minimum. A Raspberry Pi 5 with a Hailo accelerator is not the target; the reasons are below.
+Start with the [India price and device comparison](low-cost-compute.md), [recorder and drive constraints](storage-market.md) and [wiring plan](wiring.md). Reusing an adequate NVR and disk saves a second archive. Sites needing only the recorder's native functions can avoid an extra computer altogether. CCTV Edge currently targets Linux on Intel integrated graphics for OpenVINO. A used mini PC, N100 and N150 are candidates to qualify. An RTX is unnecessary for the tested recording and alert path.
 
-## Why an Intel mini PC
+## Size each job separately
 
-The stack leans on three hardware jobs:
+1. Record the camera main stream without re-encoding. Confirm recording fidelity and exported playback before changing any camera settings. The low-resolution substream can save decoder work at the cost of small-object detail and snapshot resolution.
+2. Decode the detection stream. [Five synthetic feeds](streams.md#five-camera-decoder-trials) exposed HEVC failures with VAAPI on Ubunex. Software decoding of the substreams worked after startup. Confirm the proposed hardware, driver and actual streams together. No fixed camera count follows from CPU model alone.
+3. Measure object detection separately from decode, tracking and the web gateway. Multiple regions can run detection within a frame. The number of cameras times the configured FPS is an input frame rate. It is not a bound on detector calls.
+4. Budget live grid, evidence conversion and backfill at the same time. Validate H.264 compatibility for direct browser delivery before enabling the opt-in path. Keep high resolution on demand. Test during replay and export while the scene is busy.
+5. Price RAM, cooling, supported disk attachments, standby power, UPS and support. A Pi with software codecs or an accelerator needs a separate hardware profile and full-stack trial. See the [Pi evidence and constraints](low-cost-compute.md). Measure AC input at idle and full load, including disks and networking.
 
-1. Object detection: YOLOv9-tiny at 320x320 through OpenVINO on the integrated GPU.
-2. Video decoding: eight H.265 camera streams, decoded with Intel Quick Sync.
-3. Video encoding: go2rtc converts the H.265 streams to H.264 for the browser, also on Quick Sync.
+## Inspect a pilot
 
-An N100 or N150 mini PC has all three in the same chip, so nothing in the repository changes between the laptop it runs on today and the box it will run on. Frigate's own hardware guide recommends the same class of machine (the Beelink EQ13 with an N100), and its measured numbers for this model are:
+Run the script against a live local Frigate instance or a saved stats file.
 
-| GPU | YOLOv9-tiny, 320 | Note |
-|---|---|---|
-| Intel N150 | ~16 ms | |
-| Intel N100 | the small variant at ~30 ms | one detector instance only |
-| Intel Iris Xe | ~6 ms | |
-
-Eight cameras at 3 detection frames a second is at most 24 inferences a second, and Frigate only runs the detector on frames with motion. At 16 ms that is under 40% of the detector even with motion on every camera at once.
-
-What to buy: an N150 (or N100) mini PC with 16 GB of memory and an NVMe drive. Two network ports are useful for keeping the cameras on their own network. Avoid the Beelink EQ14, which Frigate's guide lists as having compatibility problems. Expect 6 to 10 W at idle.
-
-## Why not a Raspberry Pi 5
-
-- Detection would be fine: a Hailo-8L runs YOLOv9-tiny at 320 in about 18 ms, and Frigate supports it.
-- Decoding is the first problem: the Pi 5 decodes H.265 in hardware (with `-hwaccel drm`, reliably on Raspberry Pi OS Bookworm) but has no H.264 decoder, and its CPU cannot decode eight 1080p streams for detection. Detection would have to move to the substreams.
-- Encoding is the real problem: the Pi 5 has no video encoder at all. The browser live view depends on converting H.265 to H.264, which on the Pi means software x264, enough for about one 1080p stream and not for the grid. The only way round it is to set every camera to H.264 on the recorder.
-- It would also need a second set of Frigate templates, a compiled model, driver and PCIe setup, and it costs about the same as the mini PC once the accelerator, drive, case and power supply are added.
-
-## Checking the sizing before buying
-
-Frigate reports what the current machine is doing. Run the sizing script on the laptop while all cameras are connected and there has been some activity:
-
-```bash
-./scripts/sizing.py
+```sh
+python3 scripts/sizing.py --stats stats.json
+python3 scripts/sizing.py
 ```
 
-It reads Frigate's `/api/stats` through `docker exec` and prints the detector's inference time and utilisation, each camera's decoding cost, and an estimate of the same load on an N100, an N150 and an Iris Xe GPU using the ratios from Frigate's hardware table. If the estimated detector utilisation on the N150 stays well under 100% and the summed ffmpeg CPU stays under the number of cores, the box will cope. To read a saved stats file instead:
-
-```bash
-./scripts/sizing.py --stats stats.json
-```
-
-The estimate scales inference time only; decoding and encoding on an N150 are hardware jobs with headroom for eight 1080p streams, as Frigate's guide and community reports show.
+Treat timing ratios as hypotheses for screening hardware. They cannot predict memory pressure, simultaneous motion, decoder crashes, thermal throttling or tail latency. Check the [Frigate hardware guide](https://docs.frigate.video/frigate/hardware/) and [test a capture](frigate-pilot-acceptance.md). Validate on the device being sold at startup, in steady operation and after controlled power/network recovery. Test the entire promised retention window and a representative workload before certifying a site.

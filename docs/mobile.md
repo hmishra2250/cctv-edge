@@ -18,7 +18,7 @@ Validated on 20 December 2026 using a local production build with isolated test 
 
 Type checking, lint, eight existing unit tests and the Next.js production build passed. The smoke script is `apps/web/qa/mobile-smoke.mjs`. Use a separate local instance with dummy credentials, since the script mocks camera discovery and deliberately switches the browser offline. It does not contact real cameras.
 
-For a repeat run, install Playwright into a temporary tooling directory and install its WebKit browser. Start the app on port 3188 with a test `APP_USERNAME`, `APP_PASSWORD` and an `APP_SESSION_SECRET` of at least 32 characters. Run from `apps/web` with those same username and password variables.
+For a repeat run, install Playwright into a temporary tooling directory and install its WebKit browser. Set `TIME_ZONE=UTC` for the timed fixture. Start the app on port 3188 with a test `APP_USERNAME`, `APP_PASSWORD` and an `APP_SESSION_SECRET` of at least 32 characters. Run from `apps/web` with those same username and password variables.
 
 ```bash
 npm install --prefix /tmp/cctv-mobile-qa playwright --no-audit --no-fund

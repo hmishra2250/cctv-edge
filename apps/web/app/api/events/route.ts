@@ -18,6 +18,7 @@ type FrigateEvent = {
   has_clip?: boolean;
   has_snapshot?: boolean;
   zones?: string[];
+  false_positive?: boolean;
   data?: { score?: number; description?: string };
 };
 
@@ -31,10 +32,11 @@ function normalizeEvent(event: FrigateEvent) {
     startTime,
     endTime: typeof event.end_time === "number" ? event.end_time : null,
     score: typeof event.top_score === "number" ? event.top_score : typeof event.score === "number" ? event.score : typeof event.data?.score === "number" ? event.data.score : null,
+    falsePositive: event.false_positive === true,
     subLabel: event.sub_label || null,
     hasClip: event.has_clip === true,
     hasSnapshot: event.has_snapshot === true,
-    zones: Array.isArray(event.zones) ? event.zones : [],
+    zones: Array.isArray(event.zones) ? event.zones.filter(zone => typeof zone === "string") : [],
     description: typeof event.data?.description === "string" ? event.data.description : null,
   };
 }
@@ -61,10 +63,10 @@ export async function GET(request: NextRequest) {
     // Frigate's has_clip flag means source media exists, not that this browser
     // can decode it. CP Plus records HEVC, so expose hasClip only after the
     // evidence cache contains the browser-safe H.264 derivative.
-    const playable = await listPlayableEvidenceIds(normalized.map((event) => event.id));
+    const playable = await listPlayableEvidenceIds(normalized.filter(event => event.hasClip).map((event) => event.id));
     const live = normalized.map((event) => ({ ...event, hasClip: event.hasClip && playable.has(event.id) }));
     const events = [...live, ...backfill].sort((left, right) => right.startTime - left.startTime).slice(0, 5000);
-    return NextResponse.json({ source: backfill.length ? "frigate+backfill" : "frigate", events, truncated: live.length >= 5000 });
+    return NextResponse.json({ source: backfill.length ? "frigate+backfill" : "frigate", events, truncated: raw.length >= 5000 || live.length + backfill.length > 5000 });
   } catch (error) {
     console.error("Frigate event request failed", error instanceof Error ? error.message : error);
     return NextResponse.json({ source: backfill.length ? "backfill" : "frigate", degraded: true, events: backfill, truncated: false });

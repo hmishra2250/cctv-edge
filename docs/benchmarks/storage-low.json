@@ -1,0 +1,32 @@
+{
+  "checked_at_utc": "2026-12-20T04:27:07.952873+00:00",
+  "samples": [
+    {
+      "sample": 1,
+      "bytes": 426673,
+      "duration_seconds": 6.0,
+      "container_mbps": 0.5688973333333334
+    }
+  ],
+  "sample_count": 1,
+  "total_bytes": 426673,
+  "total_sample_seconds": 6.0,
+  "duration_weighted_container_mbps": 0.5688973333333334,
+  "min_segment_container_mbps": 0.5688973333333334,
+  "max_segment_container_mbps": 0.5688973333333334,
+  "per_camera_continuous_24h_gb": 6.144091200000001,
+  "assumptions": {
+    "cameras": 1,
+    "hours_per_day": 24
+  },
+  "extrapolated_scheduled_site_gb_per_day": 6.144091200000001,
+  "warnings": [
+    "File bytes include video, audio, metadata and container overhead. This is not video-only bitrate.",
+    "Samples describe one camera profile. Camera count is a supplied extrapolation, not inferred from files.",
+    "The range describes whole-segment average rates. It cannot establish instantaneous peaks or network capacity.",
+    "Short, synthetic or selected recordings cannot establish representative day/night or busy-scene storage.",
+    "The daily projection assumes these rates persist during all supplied recording hours.",
+    "Sample durations are summed and may overlap. They do not establish wall-clock coverage, gaps or event duty.",
+    "Free-space reserve, redundancy, filesystem allocation, exports and retention policies require separate planning."
+  ]
+}

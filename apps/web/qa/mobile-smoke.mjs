@@ -17,7 +17,16 @@ fs.mkdirSync(output, { recursive: true });
   const errors=[];page.on('pageerror', e=>errors.push(e.message));
   const cameras=Array.from({length:16},(_,i)=>({id:`camera_${i+1}`, name:`Camera ${i+1}`,location:`Channel ${i+1}`,channel:i+1}));
   await page.route('**/api/cameras',r=>r.fulfill({json:{cameras}}));
-  await page.route('**/api/events**',r=>r.fulfill({json:{source:'disabled',events:[]}}));
+  let review = false;
+  await page.route('**/api/events**',r=>{
+    const date = new URL(r.request().url()).searchParams.get('date') || new Date().toISOString().slice(0,10);
+    const events = Array.from({length:125},(_,i)=>{
+      const startTime = Date.parse(date+'T'+(i===0?'23:00':'12:00')+':00Z')/1000;
+      return {id:'event-'+i,label:'person',score:.83,startTime,endTime:startTime+130,camera:'camera_1',
+        zones:[i===0?'counter':'entry'],description:'private description',hasClip:false,hasSnapshot:false};
+    });
+    return r.fulfill({json:review?{source:'frigate',events,truncated:true}:{source:'disabled',events:[]}});
+  });
   await page.route('**/api/recordings**',r=>r.fulfill({json:{recordings:[],earliest:null}}));
   await page.route('**/api/streams/**',r=>r.fulfill({status:503,body:'Camera offline'}));
   await page.goto(origin);
@@ -43,13 +52,38 @@ fs.mkdirSync(output, { recursive: true });
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.getByRole('button',{name:/^Events/}).click();
   await page.getByText('Detection is disabled',{exact:true}).waitFor();
+  // Isolated server uses TIME_ZONE=UTC. Navigate back to force a fresh poll.
+  review=true;
+  await page.getByRole('button',{name:/^Monitor/}).click();
+  await page.getByRole('button',{name:/^Events/}).click();
+  await page.locator('.event-card').first().waitFor();
+  assert.equal(await page.locator('.event-card').count(),60);
+  await page.getByRole('button',{name:/Show more events/}).click();
+  assert.equal(await page.locator('.event-card').count(),120);
+  await page.locator('.event-review summary').click();
+  await page.locator('[name=review-hours]').selectOption('window');
+  await page.locator('[name=review-duration]').selectOption('120');
+  await page.locator('[name=review-zone]').selectOption('counter');
+  assert.equal(await page.locator('.event-card').count(),1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const result=page.waitForEvent('download',{timeout:8000});
+  await page.getByRole('button',{name:'Export filtered events (JSON)'}).click();
+  const download=await result;
+  assert.match(download.suggestedFilename(),/-partial.json$/);
+  const rows=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].id,'event-0');
+  assert.deepEqual(rows[0].entered_zones,['counter']);
+  assert.equal('description' in rows[0],false);
+  await page.getByRole('button',{name:'Reset activity filters'}).click();
+  assert.equal(await page.locator('.event-card').count(),60);
   await context.setOffline(true);
   await page.getByRole('alert').filter({hasText:'You are offline'}).waitFor();
   await context.setOffline(false);
   await page.getByRole('button',{name:'Install on your phone'}).click();
   await page.getByRole('region',{name:'Install CCTV Edge'}).waitFor();
   assert.deepEqual(errors,[]);
-  results.push({engine:useWebkit?'WebKit':'Chromium',device,checks:['login','SD default','16-camera pagination','four-player limit','video error and reconnect','no overflow','disabled events','offline banner','install help','offscreen feeds released','no runtime errors']});
+  results.push({engine:useWebkit?'WebKit':'Chromium',device,checks:['login','SD default','16-camera pagination','four-player limit','video error and reconnect','no overflow','disabled events','bounded event grid','overnight and zone filters','partial JSON export','offline banner','install help','offscreen feeds released','no runtime errors']});
   await context.close();
  }
  await browser.close();fs.writeFileSync(`${output}/results-${useWebkit?'webkit':'chromium'}.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));

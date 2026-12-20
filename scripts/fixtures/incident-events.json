@@ -1,0 +1,49 @@
+[
+  {
+    "id": "after-hours",
+    "camera": "back-door",
+    "label": "person",
+    "start_time": 1797780600.0,
+    "end_time": 1797780630.0,
+    "top_score": 0.9,
+    "entered_zones": [
+      "stockroom"
+    ]
+  },
+  {
+    "id": "dwell",
+    "camera": "entrance",
+    "label": "person",
+    "start_time": 1797780600.0,
+    "end_time": 1797780780.0,
+    "top_score": 0.9,
+    "entered_zones": []
+  },
+  {
+    "id": "visit-1",
+    "camera": "side",
+    "label": "person",
+    "start_time": 1797780600.0,
+    "end_time": 1797780620.0,
+    "top_score": 0.9,
+    "entered_zones": []
+  },
+  {
+    "id": "visit-2",
+    "camera": "side",
+    "label": "person",
+    "start_time": 1797780720.0,
+    "end_time": 1797780740.0,
+    "top_score": 0.9,
+    "entered_zones": []
+  },
+  {
+    "id": "visit-3",
+    "camera": "side",
+    "label": "person",
+    "start_time": 1797780840.0,
+    "end_time": 1797780860.0,
+    "top_score": 0.9,
+    "entered_zones": []
+  }
+]

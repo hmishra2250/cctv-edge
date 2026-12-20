@@ -1,0 +1,6 @@
+name,pool,cameras,video_mbps,audio_kbps,peak_video_mbps,substream_mbps,hours_per_day,base_days,base_fraction,event_days,event_fraction,write_mode
+indoor-nvr,nvr,4,2,64,4,0.25,24,14,1,30,0.05,continuous
+entrance-nvr,nvr,1,4,64,8,0.25,24,30,1,60,0.1,continuous
+night-office-nvr,nvr,2,1,0,2,0.2,12,7,1,0,0,continuous
+entrance-event-export,edge,1,4,64,8,0,24,0,0,30,0.03,selected
+indoor-event-export,edge,1,2,0,4,0,12,0,0,30,0.05,selected

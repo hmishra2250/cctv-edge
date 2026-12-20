@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { DEFAULT_REVIEW, matchesReview, reviewRow, validReviewHours, type ReviewFilter } from "@/lib/review-filter";
 import type { Camera } from "@/lib/cameras";
 import { zonedDate } from "@/lib/time-zone";
 import { apiResponse } from "@/lib/client-api";
@@ -14,6 +15,7 @@ export type EdgeEvent = {
   startTime: number;
   endTime: number | null;
   score: number | null;
+  falsePositive?: boolean;
   subLabel: string | null;
   hasClip: boolean;
   hasSnapshot: boolean;
@@ -161,13 +163,28 @@ export function EventBrowser({ timeZone, cameras, events, status, date, truncate
   const [camera, setCamera] = useState("all");
   const [label, setLabel] = useState("all");
   const [selectedId, setSelectedId] = useState("");
+  const [visibleCount, setVisibleCount] = useState(60);
+  const [review, setReview] = useState<ReviewFilter>({ ...DEFAULT_REVIEW });
+  const zones = useMemo(() => [...new Set(events.flatMap((event) => event.zones ?? []))].sort(), [events]);
+  const reviewActive = review.zone !== "" || review.afterHours || review.personSeconds > 0 || review.evidence !== "all";
   const cameraNames = useMemo(() => new Map(cameras.map((item) => [item.id, item.name])), [cameras]);
   const labels = useMemo(() => [...new Set(events.map((event) => event.label))].sort(), [events]);
   const filtered = useMemo(() => events.filter((event) =>
     (camera === "all" || event.camera === camera) &&
     (label === "all" || event.label === label) &&
-    (!date || eventDate(event, timeZone) === date)
-  ), [camera, date, events, label, timeZone]);
+    (!date || eventDate(event, timeZone) === date) && matchesReview(event, review, timeZone)
+  ), [camera, date, events, label, review, timeZone]);
+  useEffect(() => setVisibleCount(60), [camera, date, label, review]);
+
+  function downloadReview() {
+    const blob = new Blob([JSON.stringify(filtered.map(reviewRow))], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `review-${date || "loaded"}${truncated || status === "degraded" ? "-partial" : ""}.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+  }
+
   // Do not make a brand-new HEVC event the default detail merely because it
   // is newest. Keep showing the newest browser-ready event while its immediate
   // successor is converted in the background; an explicit card click can
@@ -189,26 +206,42 @@ export function EventBrowser({ timeZone, cameras, events, status, date, truncate
       <label>Camera<select name="event-camera" value={camera} onChange={(event) => setCamera(event.target.value)}><option value="all">All cameras</option>{cameras.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
       <label>Object<select name="event-object" value={label} onChange={(event) => setLabel(event.target.value)}><option value="all">All objects</option>{labels.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
       <label>Date<input name="event-date" type="date" value={date} onChange={(event) => onDateChange(event.target.value)} /></label>
-      {(camera !== "all" || label !== "all" || date) && <button type="button" onClick={() => { setCamera("all"); setLabel("all"); onDateChange(""); }}>Clear filters</button>}
+      {(camera !== "all" || label !== "all" || date || reviewActive) && <button type="button" onClick={() => { setCamera("all"); setLabel("all"); setReview({ ...DEFAULT_REVIEW }); onDateChange(""); }}>Clear filters</button>}
       <span>{filtered.length} of {events.length}{truncated ? "+" : ""} events</span>
     </div>
+
+    <details className="event-review" open={reviewActive || undefined}>
+      <summary>Review activity{reviewActive ? " · filters active" : ""}</summary>
+      <div className="event-filters" aria-label="Activity review filters">
+        <label>Zone<select name="review-zone" value={review.zone} onChange={(event) => setReview({ ...review, zone: event.target.value })}><option value="">All zones</option>{zones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
+        <label>Observation<select name="review-duration" value={review.personSeconds} onChange={(event) => setReview({ ...review, personSeconds: Number(event.target.value) })}><option value={0}>Any duration / object</option><option value={60}>Person · at least 1 min</option><option value={120}>Person · at least 2 min</option><option value={300}>Person · at least 5 min</option></select></label>
+        <label>Evidence<select name="review-evidence" value={review.evidence} onChange={(event) => setReview({ ...review, evidence: event.target.value as ReviewFilter["evidence"] })}><option value="all">All records</option><option value="clip">Playable clip</option><option value="snapshot">Snapshot</option><option value="either">Clip or snapshot</option><option value="pending">Evidence pending</option></select></label>
+        <label>Start time<select name="review-hours" value={review.afterHours ? "window" : "any"} onChange={(event) => setReview({ ...review, afterHours: event.target.value === "window" })}><option value="any">Any time</option><option value="window">Within chosen hours</option></select></label>
+        {review.afterHours && <><label>From<input name="review-from" type="time" value={review.startsAt} onChange={(event) => setReview({ ...review, startsAt: event.target.value })} /></label><label>Until<input name="review-until" type="time" value={review.endsAt} onChange={(event) => setReview({ ...review, endsAt: event.target.value })} /></label></>}
+      </div>
+      {review.afterHours && !validReviewHours(review) && <p role="alert">Choose two different valid times to show matching events.</p>}
+      <p className="muted">Review the loaded detection records in {timeZone}. Hours match the observed start, including overnight windows. Longer person observations use completed tracks. Review the evidence to decide whether action is needed.{truncated ? " More records may exist outside this loaded list." : ""}</p>
+      <button type="button" disabled={!filtered.length || status === "loading"} onClick={downloadReview}>Export filtered events (JSON)</button>
+      {reviewActive && <button type="button" onClick={() => setReview({ ...DEFAULT_REVIEW })}>Reset activity filters</button>}
+    </details>
 
     {(status === "ready" || status === "degraded") && <DetectionSummary events={filtered} truncated={truncated} />}
 
     {status === "loading" ? <div className="page-empty"><strong>Reading event index…</strong><span>Frigate is preparing the latest detections.</span></div> : (status === "error" || status === "disabled") ? <div className="page-empty"><strong>{status === "disabled" ? "Detection is disabled" : "Event service unavailable"}</strong><span>Check System for detector status. Camera live view is available from Monitor.</span></div> : filtered.length === 0 ? <div className="page-empty"><strong>No matching detections yet</strong><span>New detections appear automatically. Check System if you expect activity but no events arrive.</span></div> : <div className="event-workspace">
       <div className="event-grid">
-        {filtered.map((event) => <button type="button" className={`event-card ${selected?.id === event.id ? "selected" : ""}`} onClick={() => { setSelectedId(event.id); if (window.matchMedia("(max-width: 1020px)").matches) window.setTimeout(() => document.getElementById("event-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }} key={event.id}>
+        {filtered.slice(0, visibleCount).map((event) => <button type="button" className={`event-card ${selected?.id === event.id ? "selected" : ""}`} onClick={() => { setSelectedId(event.id); if (window.matchMedia("(max-width: 1020px)").matches) window.setTimeout(() => document.getElementById("event-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }} key={event.id}>
           <span className="event-thumb">{event.hasSnapshot ? <Image unoptimized fill sizes="(max-width: 700px) 50vw, 22vw" src={`/api/events/${encodeURIComponent(event.id)}/clean`} alt={`${event.label} detected by ${cameraNames.get(event.camera) || event.camera}`} /> : <i>Preparing evidence</i>}<b>{event.label}</b><em>{event.hasClip ? "▶ HD" : "Processing"}</em></span>
           <span className="event-card-copy"><strong>{cameraNames.get(event.camera) || event.camera}</strong><small>{eventTime(event, timeZone)} · {duration(event)}</small></span>
           <span className="event-score">{event.score == null ? "—" : `${Math.round(event.score * 100)}%`}</span>
         </button>)}
+        {visibleCount < filtered.length && <button type="button" className="backfill-primary" style={{ gridColumn: "1 / -1" }} onClick={() => setVisibleCount(count => count + 60)}>Show more events ({visibleCount} of {filtered.length})</button>}
       </div>
 
       {selected && <aside className="event-detail" id="event-detail" aria-label="Selected event evidence">
         <div className="event-media">
           <EventMedia event={selected} key={selected.id} />
         </div>
-        <div className="event-detail-copy"><p className="section-label">{selected.label}</p><h2>{cameraNames.get(selected.camera) || selected.camera}</h2><p>{eventTime(selected, timeZone)} · {duration(selected)}</p>{selected.subLabel && <p>Recognized as {selected.subLabel}</p>}{selected.description && <p>{selected.description}</p>}{selected.zones.length > 0 && <p>Zones: {selected.zones.join(", ")}</p>}<div className="event-detail-actions"><button type="button" onClick={() => onLocate(selected)}>Locate on NVR timeline</button>{selected.hasClip && <a href={`/api/events/${encodeURIComponent(selected.id)}/clip`} download>Download HD clip</a>}{selected.hasSnapshot && <a href={`/api/events/${encodeURIComponent(selected.id)}/clean`} target="_blank" rel="noreferrer">Open full still</a>}</div></div>
+        <div className="event-detail-copy"><p className="section-label">{selected.label}</p><h2>{cameraNames.get(selected.camera) || selected.camera}</h2><p>{eventTime(selected, timeZone)} · {duration(selected)}</p>{selected.subLabel && <p>Recognized as {selected.subLabel}</p>}{selected.description && <p>{selected.description}</p>}{selected.zones?.length > 0 && <p>Zones: {selected.zones.join(", ")}</p>}<div className="event-detail-actions"><button type="button" onClick={() => onLocate(selected)}>Locate on NVR timeline</button>{selected.hasClip && <a href={`/api/events/${encodeURIComponent(selected.id)}/clip`} download>Download HD clip</a>}{selected.hasSnapshot && <a href={`/api/events/${encodeURIComponent(selected.id)}/clean`} target="_blank" rel="noreferrer">Open full still</a>}</div></div>
       </aside>}
     </div>}
   </section>;

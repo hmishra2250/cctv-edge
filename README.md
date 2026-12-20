@@ -1,10 +1,20 @@
 # CCTV Edge
 
+## Plan and test an installation
+
+- [Select compute](docs/low-cost-compute.md), [size storage and check recorder limits](docs/storage-market.md), and [budget cable, PoE, network and UPS](docs/wiring.md).
+- [Measure bitrate from sample recordings](docs/audit-recordings.md) without connecting to cameras.
+- [Calculate mixed recording requirements](docs/storage-profiles.md) from measured camera groups. The [sample CSV](docs/storage-example.csv) separates the archive from evidence copies.
+- [Review after-hours activity, long tracks and repeated activity](docs/incident-review.md) using the dashboard and offline queue.
+- [Check what must pass before a sale](docs/acceptance.md), including detection quality and failure recovery.
+
 ## Edge pilot
 
 - [Browse 135 site sizes](docs/site-matrix.csv), [Indian market examples](docs/india-market.md) and [recorder limits](docs/recorder-options.md). Counting channels alone misses bandwidth, drive and analytics constraints.
 - [Check the mixed H.264 and HEVC Frigate test](docs/streams.md#two-core-retest-with-detector-activity). Both streams reached 3 FPS with detector activity at a two-core quota on Ubunex.
 - [Review the five-camera retest](docs/streams.md#five-camera-decoder-trials). Software decoding kept all five 360p feeds at 3 FPS or higher after startup with Intel GPU inference. The first two polls still showed skips. VAAPI had three HEVC crashes.
+- [Compare one and two CPU cores](docs/streams.md#one-core-retest) for the five-feed synthetic test. A one-core quota sustained the same steady throughput with greater startup losses.
+- [Reduce background polling](docs/mobile.md#reducing-background-work) and [control microphone discovery](docs/live-audio-cost.md) on larger sites.
 - [Check a pilot capture](docs/frigate-pilot-acceptance.md) for missing cameras, skipped frames and sustained detection throughput.
 - [Review CPU motion tests](docs/motion-loop.md) for timing, event recall and rejected settings on synthetic scenes.
 - [Check the installation network](docs/network.md) before connecting a recorder. [Verify the authenticated video path](docs/video-smoke.md) with synthetic feeds when the site is unavailable.
@@ -20,12 +30,12 @@
 
 Local web console for a CP Plus or Dahua NVR: live view, Frigate object detection and archive backfill, with nothing exposed to the internet.
 
-CCTV Edge is a web console for an existing CP Plus (Dahua-compatible) NVR, running on a computer on the same local network. It reads the list of cameras from the recorder, shows them live in the browser, and runs Frigate with a YOLOv9-tiny model to detect people, cars and motorcycles. The NVR keeps recording continuously; this app keeps only a short clip around each detection, saved in a format every browser can play. When the detector was down or missed something, it can go back over the recorder's archive: it downloads the stored files, runs them through a separate detector, and puts the results on the same timeline as live events. Only the console is reachable on the network; camera passwords stay in a local, git-ignored file, and the camera, Frigate and go2rtc services are never exposed. It runs today on a Linux laptop with an Intel GPU, and the target box is a small Intel mini PC (N150 or newer, N100 at minimum), which runs the same configuration unchanged.
+CCTV Edge is a web console for an existing CP Plus (Dahua-compatible) NVR, running on a computer on the same local network. It reads the list of cameras from the recorder, shows them live in the browser, and runs Frigate with a YOLOv9-tiny model to detect people, cars and motorcycles. The NVR keeps recording continuously; this app keeps only a short clip around each detection, saved in a format every browser can play. When the detector was down or missed something, it can go back over the recorder's archive: it downloads the stored files, runs them through a separate detector, and puts the results on the same timeline as live events. Only the console is reachable on the network; camera passwords stay in a local, git-ignored file, and the camera, Frigate and go2rtc services are never exposed. The tested host is a Linux laptop with an Intel GPU. Qualify each smaller appliance before deployment.
 
 ## Hardware
 
 - **Tested:** an x86 Linux PC (a laptop) with an Intel integrated GPU. Frigate runs the detector with OpenVINO on the GPU and decodes video with Intel Quick Sync. `docker-compose.yml` maps `/dev/dri/renderD128` into the Frigate containers, and the config templates use the OpenVINO detector and the Intel QSV presets.
-- **Target:** an Intel N150 or N100 mini PC with 16 GB of memory, running this configuration as is. See [docs/hardware.md](docs/hardware.md) for the sizing, the reasons a Raspberry Pi 5 is not the target, and `scripts/sizing.py`, which estimates the load on a smaller box from the current machine's Frigate statistics before you buy one.
+- **Target:** qualify refurbished Intel and N100/N150 mini PCs using representative camera streams. See [docs/hardware.md](docs/hardware.md) for the sizing, the reasons a Raspberry Pi 5 is not the target, and `scripts/sizing.py`, which estimates the load on a smaller box from the current machine's Frigate statistics before you buy one.
 - **Recorder:** a CP Plus or other Dahua-compatible NVR. The app uses the Dahua HTTP API (`configManager.cgi`, `mediaFileFind.cgi`, `RPC_Loadfile`) and the Dahua RTSP paths (`/cam/realmonitor`, `/cam/playback`).
 
 ## What it does
