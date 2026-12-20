@@ -212,6 +212,21 @@ def _block(kind: str, camera: dict, indent: str) -> list[str]:
 
 
 def render(template: str, cameras: list[dict]) -> str:
+    if "@continuous-days" in template:
+        days = os.environ.get("EDGE_CONTINUOUS_DAYS", "0")
+        if not re.fullmatch(r"0|[1-9][0-9]{0,4}", days):
+            raise SystemExit("EDGE_CONTINUOUS_DAYS must be 0 or a positive whole number up to five digits")
+        template = template.replace("@continuous-days", days)
+    # A hardware change must never change which stream supplies evidence.
+    if "@openvino-device" in template:
+        device = os.environ.get("EDGE_INFERENCE", "GPU")
+        decode = os.environ.get("EDGE_DECODE", "camera")
+        if device not in {"CPU", "GPU", "NPU"} or decode not in {"camera", "software"}:
+            raise SystemExit("Use EDGE_INFERENCE=CPU|GPU|NPU and EDGE_DECODE=camera|software")
+        if decode == "software":
+            cameras = [dict(camera, hwaccel="software") for camera in cameras]
+        template = template.replace("@openvino-device", device).replace(
+            "@default-decoder", "[]" if decode == "software" else "preset-intel-qsv-h265")
     output: list[str] = []
     for line in template.splitlines():
         match = MARKER.match(line)

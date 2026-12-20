@@ -10,7 +10,7 @@ database:
 detectors:
   ov:
     type: openvino
-    device: GPU
+    device: @openvino-device
 
 model:
   model_type: yolo-generic
@@ -23,9 +23,8 @@ model:
   labelmap_path: /labelmap/coco-80.txt
 
 # Archive files from this recorder are not always accepted by Intel's QSV
-# decoder (some DAV segments expose unusual dimensions/headers). Detection is
-# still GPU-accelerated through OpenVINO; software video decode makes replay
-# reliable without bringing the CPU detector bottleneck back.
+# decoder (some DAV segments expose unusual dimensions/headers). Use software
+# decode for replay. Inference follows the selected OpenVINO device.
 ffmpeg:
   hwaccel_args: []
 

@@ -71,6 +71,16 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(helpers.timeout_seconds(2, 3), 240)
         self.assertEqual(helpers.timeout_seconds(2, 10), 240)
 
+    def test_detector_choice_is_independent_of_decoder(self):
+        for mode in ('vaapi', 'software'):
+            before = helpers.configuration(self.template, 5, mode)
+            after = helpers.configuration(self.template, 5, mode, 'CPU')
+            self.assertEqual(after['detectors']['ov']['device'], 'CPU')
+            before['detectors']['ov']['device'] = 'CPU'
+            self.assertEqual(before, after)
+        with self.assertRaises(ValueError):
+            helpers.configuration(self.template, 5, 'software', 'AUTO')
+
     def test_software_clears_both_decoder_defaults(self):
         for count in (2, 5):
             config = helpers.configuration(self.template, count, 'software')

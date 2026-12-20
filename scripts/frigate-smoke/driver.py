@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 import datetime,json,os,pathlib,shutil,subprocess,time
-from helpers import archive_check, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks
+from helpers import archive_check, detector, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks
 root=pathlib.Path(os.environ['FRIGATE_SMOKE_ROOT'])
 name=os.environ['FRIGATE_SMOKE_CONTAINER']
 image='ghcr.io/blakeblackshear/frigate:0.17.2'
 count,quota,repeats=options(os.environ)
 mode=decoder(os.environ)
+device=detector(os.environ)
 specs=camera_specs(count)
 camera_ids=[spec['id'] for spec in specs]
 cpus=sorted(os.sched_getaffinity(0))
@@ -13,7 +14,7 @@ model=pathlib.Path(os.environ['FRIGATE_SMOKE_MODEL'])
 (root/'smoke/media/manual-event-smoke.mp4').unlink(missing_ok=True)
 capture=root/'smoke/capture.jsonl'
 capture.write_text('')
-results={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'synthetic_only':True,'model':'yolov9-t-320.onnx','image':image,'decode':mode,'profile':mode+' mixed H264/HEVC detection, H264 1920x1080 main record','cpu_quota_cores':quota,'affinity':cpus,'sample_count':repeats,'camera_count':count,'camera_inputs':{spec['id']:{key:spec[key] for key in ('codec','detect','record')} for spec in specs},'capture_file':'smoke/capture.jsonl','capture_complete':False}
+results={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'synthetic_only':True,'model':'yolov9-t-320.onnx','image':image,'decode':mode,'detector_device':device,'profile':mode+' mixed H264/HEVC detection, H264 1920x1080 main record','cpu_quota_cores':quota,'affinity':cpus,'sample_count':repeats,'camera_count':count,'camera_inputs':{spec['id']:{key:spec[key] for key in ('codec','detect','record')} for spec in specs},'capture_file':'smoke/capture.jsonl','capture_complete':False}
 def command(args,timeout=20):
  return subprocess.run(args,capture_output=True,text=True,timeout=timeout)
 def request(path,body=None):
@@ -38,7 +39,7 @@ try:
    fixture=command(motion_command(detection,spec['codec'],index),timeout=30)
    if fixture.returncode:raise RuntimeError('Independent synthetic fixture generation failed '+fixture.stderr[-500:])
  args=['docker','run','--pull=never','-d','--name',name,'--network','none','--runtime','runc','--env','NVIDIA_VISIBLE_DEVICES=void','--env','CUDA_VISIBLE_DEVICES=','--memory','3g','--cpu-period','20000','--cpu-quota',str(int(20000*quota)),'--cpuset-cpus',','.join(map(str,cpus)),'--shm-size','256m',
- '--device','/dev/dri/renderD128','--mount',f'type=bind,src={root}/smoke/config,dst=/config',
+ *(['--device','/dev/dri/renderD128'] if device=='GPU' or mode=='vaapi' else []),'--mount',f'type=bind,src={root}/smoke/config,dst=/config',
  '--mount',f'type=bind,src={root}/smoke/media,dst=/media/frigate',
  '--mount',f'type=bind,src={root},dst=/synthetic,readonly',
  '--mount',f'type=bind,src={model},dst=/models/yolov9-t-320.onnx,readonly',image]

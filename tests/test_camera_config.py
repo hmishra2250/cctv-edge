@@ -33,6 +33,43 @@ class CameraConfigTests(CameraFixtures, unittest.TestCase):
         self.assertIn('hwaccel_args: preset-intel-qsv-h265', rendered)
         self.assertNotIn('front_low_src', rendered)
 
+    def test_compute_changes_preserve_source_roles_and_allow_no_gpu(self):
+        root = Path(__file__).resolve().parents[1] / 'config'
+        cameras = self.load(self.legacy(detect_stream='low'))
+        for name in ('frigate', 'frigate-night-replay'):
+            template = (root / f'{name}.yaml.template').read_text()
+            for device in ('CPU', 'GPU', 'NPU'):
+                with patch.dict(os.environ, dict(EDGE_INFERENCE=device, EDGE_DECODE='software')):
+                    text = config.render(template, cameras)
+                self.assertIn(f'device: {device}', text)
+                self.assertNotIn('@openvino', text)
+                self.assertNotIn('hwaccel_args: preset-', text)
+                if name == 'frigate':
+                    self.assertIn('front_high_src\n          roles: [record]', text)
+                    self.assertIn('front_low_src\n          roles: [detect]', text)
+            self.assertEqual(cameras[0]['hwaccel'], 'qsv')
+            with patch.dict(os.environ, dict(EDGE_INFERENCE='AUTO')):
+                with self.assertRaises(SystemExit):
+                    config.render(template, cameras)
+
+    def test_archive_is_explicit_live_only_and_independent_of_detection(self):
+        root = Path(__file__).resolve().parents[1] / 'config'
+        live = (root / 'frigate.yaml.template').read_text()
+        replay = (root / 'frigate-night-replay.yaml.template').read_text()
+        cameras = self.load(self.legacy(detect_stream='low'))
+        with patch.dict(os.environ, {}, clear=True):
+            default = config.render(live, cameras)
+            before = config.render(replay, cameras)
+            self.assertIn('continuous:\n    days: 0', default)
+            os.environ['EDGE_CONTINUOUS_DAYS'] = '14'
+            self.assertEqual(config.render(live, cameras), default.replace(
+                'continuous:\n    days: 0', 'continuous:\n    days: 14'))
+            self.assertEqual(config.render(replay, cameras), before)
+            for bad in ('01', '-2', '1.2', '', '7\n  enabled: false', '100000'):
+                os.environ['EDGE_CONTINUOUS_DAYS'] = bad
+                with self.assertRaises(SystemExit):
+                    config.render(live, cameras)
+
     def test_replay_keeps_environment_placeholders(self):
         camera = self.load(self.legacy())[0]
         rendered = config.render('cameras:\n  # @cameras:replay', [camera])

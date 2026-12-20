@@ -1,0 +1,8 @@
+# Intel NPU only. Keep the render node for hardware video decoding.
+services:
+  frigate:
+    devices:
+      - /dev/accel/accel0:/dev/accel/accel0
+  frigate-night-replay:
+    devices:
+      - /dev/accel/accel0:/dev/accel/accel0

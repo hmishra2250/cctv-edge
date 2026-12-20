@@ -13,14 +13,13 @@ mqtt:
 database:
   path: /media/frigate/frigate.db
 
-# Keep inference off the host CPU. YOLOv9-tiny is materially more accurate
-# than Frigate's bundled SSDLite MobileNet model, especially for small and
-# low-contrast people, while remaining fast enough for this Intel iGPU.
+# The default is OpenVINO on Intel graphics. Compare person and vehicle
+# events on the same replay before accepting a new detector or processor.
 # Generate the ignored local model artifact with scripts/prepare-model.sh.
 detectors:
   ov:
     type: openvino
-    device: GPU
+    device: @openvino-device
 
 model:
   model_type: yolo-generic
@@ -36,7 +35,7 @@ model:
 # codec and optional VAAPI preset. Frigate decodes the raw go2rtc aliases on
 # the Intel iGPU, avoiding browser-compatibility transcoding for detection.
 ffmpeg:
-  hwaccel_args: preset-intel-qsv-h265
+  hwaccel_args: @default-decoder
 
 # GPU telemetry requires host-wide PERFMON permission. Detection and QSV do
 # not; leave the optional poller off rather than granting extra privileges or
@@ -49,7 +48,7 @@ telemetry:
 record:
   enabled: true
   continuous:
-    days: 0
+    days: @continuous-days
   motion:
     days: 0
   alerts:

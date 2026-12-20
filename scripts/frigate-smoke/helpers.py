@@ -62,10 +62,18 @@ def decoder_ok(errors):
     return not any(errors[field] for field in ('crashes', 'surface_sync_errors', 'read_errors'))
 
 
-def configuration(template, count, mode='vaapi'):
+def detector(environment):
+    device = environment.get('FRIGATE_SMOKE_DETECTOR', 'GPU')
+    if device not in ('CPU', 'GPU'):
+        raise ValueError('Use CPU or GPU for OpenVINO inference')
+    return device
+
+
+def configuration(template, count, mode='vaapi', device='GPU'):
     decoder({'FRIGATE_SMOKE_DECODE': mode})
     camera_specs(count)
     result = copy.deepcopy(template)
+    result['detectors']['ov']['device'] = detector({'FRIGATE_SMOKE_DETECTOR': device})
     if mode == 'software':
         result['ffmpeg']['hwaccel_args'] = []
         for camera in result['cameras'].values():
@@ -171,7 +179,7 @@ def main():
         raise SystemExit('Use helpers.py prepare SCRATCH or helpers.py timeout')
     destination = Path(sys.argv[2]) / 'smoke/config/config.yml'
     template = json.loads(Path(__file__).with_name('config.json').read_text())
-    destination.write_text(json.dumps(configuration(template, count, decoder(os.environ)), indent=2) + '\n')
+    destination.write_text(json.dumps(configuration(template, count, decoder(os.environ), detector(os.environ)), indent=2) + '\n')
 
 
 if __name__ == '__main__':

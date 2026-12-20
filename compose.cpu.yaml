@@ -1,0 +1,6 @@
+# With EDGE_INFERENCE=CPU and EDGE_DECODE=software in .env. Compose 2.24.4+.
+services:
+  frigate:
+    devices: !reset []
+  frigate-night-replay:
+    devices: !reset []

@@ -2,6 +2,9 @@
 
 ## Plan and test an installation
 
+- [Build and qualify an appliance](docs/appliance.md), [compare assembled Indian hosts](docs/appliance-sourcing.md) and [probe available accelerators](docs/hardware-probe.md).
+- [Audit LibreYOLO and other detector options](docs/detector-options.md), [review multi-camera tracking](docs/tracking-research.md) and [check recording pixels and timing](docs/verify-recording.md).
+
 - [Select compute](docs/low-cost-compute.md), [size storage and check recorder limits](docs/storage-market.md), and [budget cable, PoE, network and UPS](docs/wiring.md).
 - [Measure bitrate from sample recordings](docs/audit-recordings.md) without connecting to cameras.
 - [Calculate mixed recording requirements](docs/storage-profiles.md) from measured camera groups. The [sample CSV](docs/storage-example.csv) separates the archive from evidence copies.
