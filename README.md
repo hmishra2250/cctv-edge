@@ -2,6 +2,7 @@
 
 ## Plan and test an installation
 
+- [Test an actual box and compare three paired trials](docs/field-qualification.md) or [run an isolated 1–128 stream smoke test](scripts/frigate-smoke/README.md).
 - [Build and qualify an appliance](docs/appliance.md), [compare assembled Indian hosts](docs/appliance-sourcing.md) and [probe available accelerators](docs/hardware-probe.md).
 - [Audit LibreYOLO and other detector options](docs/detector-options.md), [review multi-camera tracking](docs/tracking-research.md) and [check recording pixels and timing](docs/verify-recording.md).
 

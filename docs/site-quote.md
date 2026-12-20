@@ -74,3 +74,13 @@ The lower of the detector screen and the manually selected camera cap controls t
 Open **Compare detector trials for this site** under the calculated estimate. The table reads the [offline detector summary](benchmarks/detector-lab.json) and applies this site's camera count, manual host cap, detection FPS, busy regions and reserve to each measured p95 latency. It shows how many serial workers would be needed under these assumptions beside person matches, small-person matches and false positives. Keep one region for a full five-pass tiled measurement unless that complete call repeats multiple times per frame. The table does not set prices, select the configured detector or appear in the printed customer quote. If the file is absent, the planner still works.
 
 The source is Edge Model Lab's detector scorecard export from the 24-image COCO comparison on an i7-14700HX laptop. The CPU and Intel paths ran under a 1.2-core CPU quota, except RF-DETR Nano and TinyFormer-S CPU runs under 0.65 cores. CUDA ran with 1.7 cores and an 8 GB RTX 4070 Laptop. The 0.5 confidence and IoU screen covers 57 people, 26 under 64 pixels tall. The P95s are rounded up to the nearest microsecond before planning. A precision hint is an inference runtime request. Results do not establish N150 throughput, field event accuracy or that Frigate can directly load a given export. [Review model terms and adapters](detector-options.md). Do not use the laptop timings as measured inputs for a different machine.
+
+## Compare local appliance measurements
+
+When an appliance has completed the 24-image detector screen, use its aggregate from the lab. Supply an explicit description of the tested hardware.
+
+```sh
+python3 scripts/site_quote.py --detector-report /path/to/detector-lab.json --machine 'Pilot A · N150 · 16 GB'
+```
+
+The server reads a local snapshot at startup, checks the fixture digest and trial values, and labels the comparison with the supplied hardware. It does not upload a file or change any price, accepted configuration or detector input. The digest identifies the fixture and cannot authenticate the host. Check the runner's machine inventory and logs. The [full paired replay](field-qualification.md) must separately exercise the camera and recording paths.

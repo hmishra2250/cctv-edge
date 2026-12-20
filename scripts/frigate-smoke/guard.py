@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse,datetime,json,os,pathlib,signal,subprocess,time
+import argparse,datetime,json,os,pathlib,signal,subprocess,time,shutil
 parser=argparse.ArgumentParser()
 parser.add_argument('--phase',required=True)
 parser.add_argument('--timeout',type=float,default=1200)
@@ -12,7 +12,7 @@ monitor=root/'phase-monitor.jsonl'
 def status():
  try:
   cpu=int(pathlib.Path(os.environ['FRIGATE_SMOKE_SENSOR']).read_text())
-  ac=pathlib.Path(os.environ['FRIGATE_SMOKE_AC']).read_text().strip()=='1'
+  ac=(os.environ['FRIGATE_SMOKE_AC']=='desktop-mains' or pathlib.Path(os.environ['FRIGATE_SMOKE_AC']).read_text().strip()=='1')
   return cpu,ac
  except (OSError,ValueError):return None,False
 cool_since=None
@@ -40,11 +40,12 @@ with output.open('w') as log:
  while process.poll() is None:
   tick=time.monotonic()
   cpu,ac=status()
-  row={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'phase':args.phase,'cpu_C':None if cpu is None else cpu/1000,'ac':ac}
+  row={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'phase':args.phase,'cpu_C':None if cpu is None else cpu/1000,'ac':ac,'power_verified':os.environ['FRIGATE_SMOKE_AC']!='desktop-mains'}
   with monitor.open('a') as stream:stream.write(json.dumps(row)+'\n')
   print(json.dumps(row),flush=True)
-  if interrupted or cpu is None or cpu>=90000 or not ac or time.monotonic()-started>args.timeout:
-   reason='interrupted' if interrupted else 'telemetry_unavailable' if cpu is None else 'thermal_limit' if cpu>=90000 else 'AC_lost' if not ac else 'timeout'
+  disk_full=shutil.disk_usage(root).free<256*1024**2
+  if disk_full or interrupted or cpu is None or cpu>=90000 or not ac or time.monotonic()-started>args.timeout:
+   reason='scratch_space_limit' if disk_full else 'interrupted' if interrupted else 'telemetry_unavailable' if cpu is None else 'thermal_limit' if cpu>=90000 else 'AC_lost' if not ac else 'timeout'
    try:os.killpg(process.pid,signal.SIGTERM)
    except ProcessLookupError:pass
    if args.container:
@@ -63,7 +64,7 @@ with output.open('w') as log:
    break
   time.sleep(max(0,3-(time.monotonic()-tick)))
 last.write_text(str(time.time()))
-result={'phase':args.phase,'returncode':process.returncode,'reason':reason,'elapsed_seconds':round(time.monotonic()-started,2)}
+result={'phase':args.phase,'returncode':process.returncode,'power_verified':os.environ['FRIGATE_SMOKE_AC']!='desktop-mains','reason':reason,'elapsed_seconds':round(time.monotonic()-started,2)}
 if cleanup_errors:result['cleanup_errors']=cleanup_errors
 (root/(args.phase+'-phase-result.json')).write_text(json.dumps(result,indent=2))
 print(json.dumps(result),flush=True)

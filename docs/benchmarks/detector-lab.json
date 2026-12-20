@@ -28,6 +28,17 @@
       "terms": "apache-2.0"
     },
     {
+      "model": "LibreDEIMv2atto ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 9.298,
+      "matched": 22,
+      "small": 0,
+      "fp": 3,
+      "terms": "apache-2.0"
+    },
+    {
       "model": "LibreDEIMv2n ONNX",
       "device": "igpu",
       "backend": "openvino",
@@ -58,6 +69,28 @@
       "matched": 26,
       "small": 3,
       "fp": 9,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDFINEn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 47.423,
+      "matched": 41,
+      "small": 11,
+      "fp": 16,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDFINEn ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 215.935,
+      "matched": 41,
+      "small": 11,
+      "fp": 16,
       "terms": "apache-2.0"
     },
     {
@@ -125,6 +158,17 @@
       "small": 7,
       "fp": 2,
       "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreTinyFormers ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 3078.467,
+      "matched": 34,
+      "small": 6,
+      "fp": 7,
+      "terms": "apache-2.0 AND dinov3"
     },
     {
       "model": "YOLO26n community ONNX",

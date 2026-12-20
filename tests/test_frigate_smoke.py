@@ -118,7 +118,7 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(cmd[cmd.index('-t') + 1], '20')
             self.assertIn('/dev/dri/renderD128', cmd)
         with self.assertRaises(ValueError):
-            helpers.motion_command('/tmp/no', 'h264', 5)
+            helpers.motion_command('/tmp/no', 'h264', 128)
         with self.assertRaises(ValueError):
             helpers.motion_command('/tmp/no', 'av1', 0)
 
@@ -127,16 +127,16 @@ class ConfigurationTests(unittest.TestCase):
                                          'FRIGATE_SMOKE_CORES': '2',
                                          'FRIGATE_SMOKE_SAMPLES': '45'}), (5, 2, 45))
         self.assertEqual(helpers.timeout_seconds(5, 45), 700)
-        for key, values in {'FRIGATE_SMOKE_CAMERAS': ['0', '1', '3', '6'],
+        for key, values in {'FRIGATE_SMOKE_CAMERAS': ['0', '-1', '129', '2.5'],
                             'FRIGATE_SMOKE_CORES': ['0', '3', 'nan'],
                             'FRIGATE_SMOKE_SAMPLES': ['2', '46', '3.5']}.items():
             for value in values:
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                     helpers.options({key: value})
-        for count in (0, 3, 6):
+        for count in (0, -1, 129):
             with self.assertRaises(ValueError):
                 helpers.configuration(self.template, count)
-        for count, samples in ((6, 45), (5, 46)):
+        for count, samples in ((129, 45), (5, 46)):
             with self.assertRaises(ValueError):
                 helpers.timeout_seconds(count, samples)
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Summarize five-camera synthetic trials and verify pixels within exported clips."""
+"""Summarize synthetic camera trials and verify pixels within exported clips."""
 import argparse
 from datetime import datetime, timedelta
 import hashlib
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -10,7 +11,31 @@ import statistics
 
 from verify_recording import compare, decode
 
-CAMERAS = ('synthetic', 'synthetic_hevc', 'synthetic_3', 'synthetic_4', 'synthetic_5')
+_spec = importlib.util.spec_from_file_location('appliance_fixture_helpers',
+             Path(__file__).resolve().parent/'frigate-smoke/helpers.py')
+_helpers = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_helpers)
+camera_specs = _helpers.camera_specs
+# Compatibility for callers that used the original five-camera fixture.
+CAMERAS = tuple(row['id'] for row in camera_specs(5))
+
+
+def fixture_cameras(raw):
+    return camera_specs(raw.get('camera_count', 5))
+
+
+def recording_source(root, item, declared, count):
+    default = ('synthetic-motion-hevc.mp4' if count == 2 and item['id'] == 'synthetic_hevc'
+               else 'synthetic-high.mp4')
+    value = declared.get('record', default)
+    if (not isinstance(value, str) or not value or Path(value).is_absolute()
+            or '..' in Path(value).parts or '\\' in value):
+        raise ValueError('Invalid fixture recording source')
+    path = (root/value).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError('Fixture source leaves scratch folder')
+    return path
+
 FIELDS = ('camera_fps', 'process_fps', 'skipped_fps', 'detection_fps')
 
 
@@ -62,10 +87,14 @@ def summarize_samples(raw):
     cameras = []
     complete = True
     inference = []
-    for index, camera in enumerate(CAMERAS, 1):
+    if any(not isinstance(sample, dict) for sample in samples):
+        raise ValueError('Invalid sample row')
+    for index, item in enumerate(fixture_cameras(raw), 1):
+        camera = item['id']
         rows = []
         for sample in samples:
-            row = sample.get('camera') if index == 1 else sample.get('other_cameras', {}).get(camera)
+            others = sample.get('other_cameras', {})
+            row = sample.get('camera') if index == 1 else others.get(camera) if isinstance(others, dict) else None
             if not isinstance(row, dict) or not all(finite(row.get(f)) for f in FIELDS):
                 complete = False
                 continue
@@ -125,18 +154,14 @@ def telemetry(root, raw):
 def check(root, limit=1800, tolerance=.002):
     root = Path(root)
     raw = json.loads((root/'smoke/results.json').read_text())
-    if raw.get('synthetic_only') is not True or raw.get('camera_count') != 5:
-        raise ValueError('Only the synthetic five-camera fixture is supported')
-    if set(raw.get('camera_inputs', {})) != set(CAMERAS):
+    if raw.get('synthetic_only') is not True:
+        raise ValueError('Only synthetic camera fixtures are supported')
+    specs = fixture_cameras(raw)
+    count = len(specs)
+    if not isinstance(raw.get('camera_inputs'), dict) or set(raw['camera_inputs']) != {s['id'] for s in specs}:
         raise ValueError('Unexpected fixture camera set')
     if raw.get('decode') not in ('software', 'vaapi') or raw.get('detector_device') not in ('CPU', 'GPU'):
         raise ValueError('Unknown fixture processing mode')
-    source = decode(root/'synthetic-high.mp4', limit)
-    if len(source['frames']) != 90 or source.get('partial'):
-        raise ValueError('Expected complete six-second 15FPS synthetic source')
-    if any(abs((f['pts_s']-source['frames'][0]['pts_s'])-i/15) > tolerance
-           or abs(f['duration_s']-1/15) > tolerance for i,f in enumerate(source['frames'])):
-        raise ValueError('Synthetic source frame timing differs from 15FPS')
     summary = summarize_samples(raw)
     # Keep startup visible. Report the subsequent window separately for diagnosis.
     if len(raw['samples']) > 3:
@@ -145,21 +170,46 @@ def check(root, limit=1800, tolerance=.002):
         summary['after_first_three_polls'] = {k: steady[k] for k in (
             'samples', 'minimum_process_fps', 'maximum_skipped_fps', 'complete')}
     timing = telemetry(root, raw)
-    clips, cache = [], {}
-    for index, camera in enumerate(CAMERAS, 1):
+    clips, sources, cache, matches = [], [], {}, {}
+    clip_hashes = set()
+    source_counts = []
+    def decoded(path):
+        checksum = file_hash(path)
+        if checksum not in cache:
+            cache[checksum] = decode(path, limit)
+        return checksum, cache[checksum]
+    for index, item in enumerate(specs, 1):
+        camera = item['id']
         filename = 'manual-event-smoke.mp4' if index == 1 else camera+'-event-smoke.mp4'
         path = root/'smoke/media'/filename
         try:
-            checksum = file_hash(path)
-            duplicate = checksum in cache
-            if not duplicate:
-                cache[checksum] = decode(path, limit)
-            clip = cache[checksum]
-            result = looping_match(source, clip, tolerance=tolerance)
-            clips.append(dict(camera=f'camera_{index}', sha256=checksum, reused_decode=duplicate, **result))
+            declared = raw['camera_inputs'][camera]
+            if not isinstance(declared, dict):
+                raise ValueError('Missing fixture source declaration')
+            source_path = recording_source(root, item, declared, count)
+            source_sha, source = decoded(source_path)
+            secondary = count == 2 and camera == 'synthetic_hevc'
+            expected_frames = 300 if secondary else 90
+            expected_dimensions = '640x360' if secondary else '1920x1080'
+            if (len(source['frames']) != expected_frames or source.get('partial')
+                    or source['dimensions'] != expected_dimensions):
+                raise ValueError('Source dimensions or complete loop duration differ from fixture')
+            if any(abs((f['pts_s']-source['frames'][0]['pts_s'])-i/15) > tolerance
+                   or abs(f['duration_s']-1/15) > tolerance for i,f in enumerate(source['frames'])):
+                raise ValueError('Source timing differs from 15FPS')
+            source_counts.append(expected_frames)
+            sources.append(dict(camera=f'camera_{index}', sha256=source_sha, frames=expected_frames,
+                                dimensions=source['dimensions']))
+            checksum, clip = decoded(path)
+            duplicate = checksum in clip_hashes
+            clip_hashes.add(checksum)
+            key = (source_sha, checksum)
+            if key not in matches:
+                matches[key] = looping_match(source, clip, tolerance=tolerance)
+            clips.append(dict(camera=f'camera_{index}', sha256=checksum, reused_decode=duplicate, **matches[key]))
         except (OSError, ValueError):
             clips.append(dict(camera=f'camera_{index}', passed=False,
-                              reason='Clip missing, invalid or could not be decoded completely'))
+                              reason='Source or clip missing, invalid, incomplete or not decodable'))
     errors = raw.get('decoder_errors', {})
     decoder_healthy = all(finite(errors.get(k)) and errors[k] == 0
                           for k in ('crashes', 'surface_sync_errors', 'read_errors'))
@@ -167,10 +217,11 @@ def check(root, limit=1800, tolerance=.002):
                   all_clips_match=all(c['passed'] for c in clips), decoder_healthy=decoder_healthy,
                   phase_passed=timing['phase_passed'], temperature_evidence=timing['cpu_samples']>0)
     return dict(passed=all(checks.values()), synthetic_only=True, checks=checks,
-                scope='Pixels, frame order and relative timing within five exported event clips from their join points. Does not establish continuous archive completeness, frames before joining, audio preservation, recognition quality or detection of all events.',
+                scope='Pixels, frame order and relative timing within all exported event clips from their join points. Does not establish continuous archive completeness, frames before joining, audio preservation, recognition quality or detection of all events.',
                 decoder=raw['decode'], detector_device=raw['detector_device'], cpu_quota_cores=raw.get('cpu_quota_cores'),
-                camera_count=5, processing=summary, telemetry=timing, source_frames=90,
-                unique_clip_decodes=len(cache), clips=clips,
+                camera_count=count, processing=summary, telemetry=timing,
+                source_frames=source_counts[0] if len(source_counts)==count and len(set(source_counts))==1 else None,
+                sources=sources, unique_clip_decodes=len(clip_hashes), clips=clips,
                 skipped_scope='skipped_fps values are sampled rates. They cannot be summed into a dropped-frame count.')
 
 

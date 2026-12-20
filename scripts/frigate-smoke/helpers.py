@@ -6,6 +6,7 @@ import json
 import math
 import os
 import re
+import shutil
 from pathlib import Path
 import sys
 
@@ -16,14 +17,14 @@ def options(environment):
     count = int(environment.get('FRIGATE_SMOKE_CAMERAS', '2'))
     cores = float(environment.get('FRIGATE_SMOKE_CORES', '0.5'))
     samples = int(environment.get('FRIGATE_SMOKE_SAMPLES', '3'))
-    if count not in (2, 5) or cores not in (0.5, 1, 2) or not 3 <= samples <= 45:
-        raise ValueError('Use 2 or 5 cameras, 0.5/1/2 CPU cores, and 3 to 45 samples')
+    if not 1 <= count <= 128 or cores not in (0.5, 1, 2) or not 3 <= samples <= 45:
+        raise ValueError('Use 1 to 128 cameras, 0.5/1/2 CPU cores, and 3 to 45 samples')
     return count, cores, samples
 
 
 def camera_specs(count):
-    if count not in (2, 5):
-        raise ValueError('Use 2 or 5 cameras')
+    if type(count) is not int or not 1 <= count <= 128:
+        raise ValueError('Use 1 to 128 cameras')
     if count == 2:
         return [
             {'id': 'synthetic', 'codec': 'h264', 'detect': 'synthetic-motion-h264.mp4',
@@ -31,7 +32,7 @@ def camera_specs(count):
             {'id': 'synthetic_hevc', 'codec': 'hevc', 'detect': 'synthetic-motion-hevc.mp4',
              'record': 'synthetic-motion-hevc.mp4'},
         ]
-    names = ['synthetic', 'synthetic_hevc', 'synthetic_3', 'synthetic_4', 'synthetic_5']
+    names = ['synthetic', 'synthetic_hevc'][:count] + [f'synthetic_{i}' for i in range(3, count + 1)]
     return [dict(id=name, codec='h264' if index % 2 == 0 else 'hevc',
                  detect=f'streams/{name}/detect.mp4', record=f'streams/{name}/main.mp4')
             for index, name in enumerate(names)]
@@ -106,11 +107,11 @@ def archive_check(camera_id, count, event, info, metadata):
 
 
 def motion_command(destination, codec, index):
-    if codec not in ('h264', 'hevc') or not 0 <= index < 5:
-        raise ValueError('Use an H264/HEVC fixture index from 0 to 4')
+    if codec not in ('h264', 'hevc') or not 0 <= index < 128:
+        raise ValueError('Use an H264/HEVC fixture index from 0 to 127')
     # Each camera has its own encoder/source and a different small-box trajectory.
-    overlay = (f"[0:v][1:v]overlay=x='{20 + index * 10}+mod(t*{30 + index * 5},500)'"
-               f":y={40 + index * 50}:enable='gte(t,5)',format=nv12,hwupload")
+    overlay = (f"[0:v][1:v]overlay=x='{20 + index % 5 * 10}+mod(t*{30 + index * 5},500)'"
+               f":y={40 + index % 5 * 50}:enable='gte(t,5)',format=nv12,hwupload")
     return ['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-filter_complex_threads', '1',
             '-vaapi_device', '/dev/dri/renderD128', '-f', 'lavfi', '-i',
             'color=c=black:s=640x360:r=15:d=20', '-f', 'lavfi', '-i',
@@ -124,7 +125,61 @@ def timeout_seconds(count, samples):
     camera_specs(count)
     if not 3 <= samples <= 45:
         raise ValueError('Use 3 to 45 samples')
-    return 240 + 8 * max(0, samples - 10) + 60 * (count - 2)
+    return 240 + 8 * max(0, samples - 10) + 60 * max(0, count - 2)
+
+
+def encoder(environment):
+    value = environment.get('FRIGATE_SMOKE_ENCODER', 'vaapi')
+    if value not in ('vaapi', 'software'):
+        raise ValueError('Use vaapi or software fixture encoding')
+    return value
+
+
+def needs_intel(environment, phase='smoke'):
+    options(environment)
+    encoding, decoding, device = encoder(environment), decoder(environment), detector(environment)
+    return phase == 'openvino' or encoding == 'vaapi' or decoding == 'vaapi' or device == 'GPU'
+
+
+def fixture_command(command, codec, encoding):
+    """Convert this harness's VAAPI fixture command for a software-only host."""
+    encoder({'FRIGATE_SMOKE_ENCODER': encoding})
+    if encoding == 'vaapi':
+        return list(command)
+    if codec not in ('h264', 'hevc'):
+        raise ValueError('Use H264 or HEVC encoding')
+    result = []
+    index = 0
+    while index < len(command):
+        flag = command[index]
+        if flag in ('-vaapi_device', '-init_hw_device', '-filter_hw_device'):
+            index += 2
+            continue
+        if flag == '-c:v':
+            result.extend(['-c:v', 'libx264' if codec == 'h264' else 'libx265',
+                           '-preset', 'ultrafast', '-threads', '1'])
+            if codec == 'hevc':
+                result.extend(['-x265-params', 'pools=none:frame-threads=1'])
+            index += 2
+            continue
+        result.append('-crf' if flag == '-qp' else
+                      flag.replace(',hwupload', '').replace('format=nv12', 'format=yuv420p'))
+        index += 1
+    return result
+
+
+def required_space_bytes(count, samples, encoding='vaapi'):
+    # Conservative synthetic workload allowance, not a customer retention quote.
+    budget = timeout_seconds(count, samples) + (120 if encoding == 'software' else 0)
+    return 2 * 1024**3 + count * (budget + 30) * 1_000_000  # 8 Mbit/s per camera
+
+
+def check_space(root, count, samples, encoding):
+    needed = required_space_bytes(count, samples, encoding)
+    free = shutil.disk_usage(root).free
+    if free < needed:
+        raise ValueError(f'Scratch needs {needed / 1024**3:.1f} GiB free; available {free / 1024**3:.1f} GiB')
+    return needed
 
 
 def valid_number(value):
@@ -172,8 +227,14 @@ def steady_checks(samples, names):
 
 def main():
     count, _, samples = options(os.environ)
+    if len(sys.argv) == 3 and sys.argv[1] == 'needs-intel':
+        print('yes' if needs_intel(os.environ, sys.argv[2]) else 'no')
+        return
+    if len(sys.argv) == 3 and sys.argv[1] == 'space':
+        print(check_space(sys.argv[2], count, samples, encoder(os.environ)))
+        return
     if sys.argv[1:] == ['timeout']:
-        print(timeout_seconds(count, samples))
+        print(timeout_seconds(count, samples) + (120 if encoder(os.environ) == 'software' else 0))
         return
     if len(sys.argv) != 3 or sys.argv[1] != 'prepare':
         raise SystemExit('Use helpers.py prepare SCRATCH or helpers.py timeout')

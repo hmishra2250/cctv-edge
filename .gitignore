@@ -36,3 +36,8 @@ __pycache__/
 !/apps/web/public/icons/*.png
 
 /synthetic-results.json
+
+# Local qualification bundles may contain camera footage and site details
+/trial/
+/trial-*/
+/comparison.json

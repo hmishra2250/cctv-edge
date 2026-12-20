@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from check_appliance_fixture import CAMERAS, check, looping_match, summarize_samples
+from check_appliance_fixture import CAMERAS, camera_specs, check, looping_match, summarize_samples
 
 
 def video(indices, origin=0):
@@ -68,6 +68,7 @@ class ApplianceFixtureTests(unittest.TestCase):
                      samples=[sample()],utc='2026-12-20T07:00:00+00:00',complete=True,
                      decoder_errors=dict(crashes=0,surface_sync_errors=0,read_errors=0),
                      private_event_id='PRIVATE',container_state=dict(Pid=99999))
+            (root/'synthetic-high.mp4').write_bytes(b'source')
             (root/'smoke/results.json').write_text(json.dumps(raw))
             (root/'synthetic-frigate-phase-result.json').write_text(json.dumps(dict(returncode=0,reason=None,elapsed_seconds=45)))
             (root/'phase-monitor.jsonl').write_text('\n'.join(json.dumps(dict(phase='synthetic-frigate',utc=stamp,cpu_C=temp))
@@ -85,6 +86,102 @@ class ApplianceFixtureTests(unittest.TestCase):
             self.assertNotIn('PRIVATE',json.dumps(report))
             self.assertNotIn('container_state',json.dumps(report))
             self.assertNotIn('synthetic_hevc',json.dumps(report))
+
+    def make_trial(self, root, count, legacy=False):
+        specs=camera_specs(count)
+        media=root/'smoke/media';media.mkdir(parents=True)
+        row=sample()
+        row['other_cameras']={spec['id']:dict(row['camera']) for spec in specs[1:]}
+        raw=dict(synthetic_only=True,camera_count=count,camera_inputs={spec['id']:{} if legacy else spec for spec in specs},
+                 decode='software',detector_device='GPU',sample_count=1,capture_complete=True,
+                 samples=[row],utc='2026-12-20T07:00:00+00:00',complete=True,
+                 decoder_errors=dict(crashes=0,surface_sync_errors=0,read_errors=0))
+        (root/'smoke/results.json').write_text(json.dumps(raw))
+        (root/'synthetic-frigate-phase-result.json').write_text(json.dumps(dict(returncode=0,reason=None,elapsed_seconds=40)))
+        (root/'phase-monitor.jsonl').write_text(json.dumps(dict(phase='synthetic-frigate',
+                              utc=raw['utc'],cpu_C=65)))
+        for i,spec in enumerate(specs):
+            secondary=count==2 and i==1
+            source=root/(('synthetic-motion-hevc.mp4' if secondary else 'synthetic-high.mp4') if legacy else spec['record'])
+            source.parent.mkdir(parents=True,exist_ok=True)
+            source.write_bytes(b'hevc-source' if secondary else b'main-source')
+            (media/('manual-event-smoke.mp4' if i==0 else spec['id']+'-event-smoke.mp4')).write_bytes(
+                             b'hevc-clip' if secondary else b'main-clip')
+        return raw
+
+    def fixture_decode(self, path, limit):
+        tag=path.read_bytes()
+        secondary=tag.startswith(b'hevc')
+        if tag.endswith(b'source'):
+            result=video(range(300 if secondary else 90))
+        else:
+            result=video([1,2,3],100)
+        if secondary:
+            result['dimensions']='640x360'
+        return result
+
+    def test_one_and_128_camera_trials_cover_every_clip_with_cached_sources(self):
+        for count in (1,128):
+            with self.subTest(count=count),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);self.make_trial(root,count)
+                with patch('check_appliance_fixture.decode',side_effect=self.fixture_decode) as decode:
+                    report=check(root)
+                self.assertTrue(report['passed'])
+                self.assertEqual(len(report['clips']),count)
+                self.assertEqual(len(report['processing']['cameras']),count)
+                self.assertEqual(report['camera_count'],count)
+                self.assertEqual(decode.call_count,2)
+
+    def test_two_camera_secondary_uses_the_20_second_hevc_source(self):
+        for legacy in (False,True):
+            with self.subTest(legacy=legacy),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);self.make_trial(root,2,legacy)
+                with patch('check_appliance_fixture.decode',side_effect=self.fixture_decode) as decode:
+                    report=check(root)
+                self.assertTrue(report['passed'])
+                self.assertEqual([s['frames'] for s in report['sources']],[90,300])
+                self.assertEqual(report['sources'][1]['dimensions'],'640x360')
+                self.assertIsNone(report['source_frames'])
+                self.assertEqual(decode.call_count,4)
+
+    def test_missing_clip_source_or_partial_decode_never_passes(self):
+        for failure in ('clip','source','partial','samples'):
+            with self.subTest(failure=failure),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);raw=self.make_trial(root,3)
+                if failure=='clip':(root/'smoke/media/synthetic_3-event-smoke.mp4').unlink()
+                if failure=='source':(root/'streams/synthetic_3/main.mp4').unlink()
+                if failure=='samples':
+                    raw['samples'][0]['other_cameras'].pop('synthetic_3')
+                    (root/'smoke/results.json').write_text(json.dumps(raw))
+                def decode(path,limit):
+                    result=self.fixture_decode(path,limit)
+                    if failure=='partial' and path.read_bytes().endswith(b'clip'):result['partial']=True
+                    return result
+                with patch('check_appliance_fixture.decode',side_effect=decode):
+                    report=check(root)
+                self.assertFalse(report['passed'])
+                self.assertEqual(len(report['clips']),3)
+
+    def test_declared_source_cannot_leave_scratch_and_wrong_source_does_not_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);raw=self.make_trial(root,2)
+            for source in ('../private.mp4','/tmp/private.mp4','synthetic-high.mp4'):
+                raw['camera_inputs']['synthetic_hevc']['record']=source
+                (root/'smoke/results.json').write_text(json.dumps(raw))
+                with patch('check_appliance_fixture.decode',side_effect=self.fixture_decode):
+                    report=check(root)
+                self.assertFalse(report['passed'])
+
+    def test_out_of_range_counts_and_unexpected_camera_sets_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);raw=self.make_trial(root,1)
+            for count in (0,129,True,1.0):
+                raw['camera_count']=count
+                (root/'smoke/results.json').write_text(json.dumps(raw))
+                with self.subTest(count=count),self.assertRaises(ValueError):check(root)
+            raw['camera_count']=1;raw['camera_inputs']['PRIVATE']={}
+            (root/'smoke/results.json').write_text(json.dumps(raw))
+            with self.assertRaises(ValueError):check(root)
 
 
 if __name__ == '__main__':

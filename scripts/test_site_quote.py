@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 from plan_site import Site, plan
-from site_quote import lab_comparison, DEFAULTS, Handler, calculate, render, values_from_form, compare_paste, bounded_numeric
+from site_quote import field_report, FIXTURE_SHA256, lab_comparison, DEFAULTS, Handler, calculate, render, values_from_form, compare_paste, bounded_numeric
 from compare_recorders import COLUMNS
 
 
@@ -53,6 +53,28 @@ class QuoteTests(unittest.TestCase):
             self.assertIn('Over budget', rendered)
             self.assertNotIn('<tag>', rendered)
         self.assertEqual(calculate(fields), original)
+
+    def test_import_label_and_snapshot_survive_file_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/'lab.json'
+            trial = dict(model='<detector>', device='igpu', backend='openvino', precision='FP32',
+                         matched=25, small=1, fp=2, p95_ms=35)
+            valid = dict(schema=1, images=24, people=57, small=26, fixture_sha256=FIXTURE_SHA256,
+                         trials=[trial])
+            source.write_text(json.dumps(valid))
+            field = field_report(source, 'N150 <test>')
+            source.unlink()
+            html = render(DEFAULTS, calculate(DEFAULTS), field=field)
+            self.assertIn('N150 &lt;test&gt;', html)
+            self.assertIn('&lt;detector&gt; · Intel GPU', html)
+            self.assertNotIn('i7-14700HX', html)
+            for invalid in (dict(valid, fixture_sha256='wrong'), dict(valid, trials=[]),
+                            dict(valid, trials=[dict(trial, p95_ms=float('nan'))]),
+                            dict(valid, trials=[dict(trial, matched=58)]),
+                            dict(valid, trials=[dict(trial, device='bad')])):
+                source.write_text(json.dumps(invalid))
+                with self.assertRaises(ValueError):
+                    field_report(source, 'N150')
 
     def test_detection_measurement_changes_node_layout(self):
         fields = dict(DEFAULTS, cameras='17', detector_p95_ms='35', detect_fps='5', regions_per_frame='2')

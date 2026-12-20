@@ -185,16 +185,52 @@ def comparison_html(report, error=None):
     return html + '<p class="note">Confirm supplied specifications, supported disks, write speed, taxes and warranty. No existing-equipment credits or RAID are included. Numbered packages each use one vendor row. Audio, exports, filesystem overhead and redundancy need separate allowance. Peak defaults to average if left blank.</p></section>'
 
 
-def lab_comparison(values, source=None):
+FIXTURE_SHA256 = 'c05fd9f611112abf591eae3b9831d4023eb6091727c30e0480b7e16adf0ec274'
+
+
+def field_report(path, machine):
+    if not machine or not machine.strip() or len(machine) > 100:
+        raise ValueError('Supply a machine label of 1–100 characters.')
+    with path.open('rb') as stream:
+        raw = stream.read(262145)
+    if len(raw) > 262144:
+        raise ValueError('Detector report exceeds 256 KiB.')
+    report = json.loads(raw)
+    if (not isinstance(report, dict) or report.get('fixture_sha256') != FIXTURE_SHA256
+            or not isinstance(report.get('trials'), list) or not 1 <= len(report['trials']) <= 256):
+        raise ValueError('Expected a detector report from the pinned 24-image fixture.')
+    for trial in report['trials']:
+        if not isinstance(trial, dict) or not all(
+                isinstance(trial.get(k), str) and 1 <= len(trial[k].strip()) <= 120
+                for k in ('device', 'model', 'precision', 'backend')):
+            raise ValueError('Missing or invalid detector trial label.')
+    validate_trials(report)
+    return (machine.strip(), report)
+
+
+def validate_trials(report):
+    if tuple(report.get(k) for k in ('schema', 'images', 'people', 'small')) != (1, 24, 57, 26):
+        raise ValueError('Unexpected fixture')
+    for r in report.get('trials', []):
+        latency = r.get('p95_ms')
+        if (r.get('device') not in ('cpu', 'igpu', 'cuda')
+                or type(latency) not in (int, float) or not .001 <= latency <= 1e6
+                or any(type(r.get(key)) is not int or r[key] < 0 for key in ('matched','small','fp'))
+                or r['matched'] > 57 or r['small'] > min(r['matched'], 26) or r['matched']-r['small'] > 31):
+            raise ValueError('Invalid measurement')
+
+
+def lab_comparison(values, source=None, *, field=None):
     """Show an offline what-if. Never change the priced plan or supplied detector time."""
     source = source or Path(__file__).resolve().parents[1] / 'docs/benchmarks/detector-lab.json'
-    if not source.is_file():
+    if not field and not source.is_file():
         return ''
     try:
-        report = json.loads(source.read_text(encoding='utf-8'))
-        if (report['schema'], report['images'], report['people'], report['small']) != (1, 24, 57, 26):
-            raise ValueError('Unexpected fixture')
+        report = field[1] if field else json.loads(source.read_text(encoding='utf-8'))
+        validate_trials(report)
         labels = {'cpu': 'CPU', 'igpu': 'Intel UHD', 'cuda': 'RTX 4070 Laptop'}
+        if field:
+            labels = {'cpu': 'CPU', 'igpu': 'Intel GPU', 'cuda': 'CUDA'}
         trials = sorted(report['trials'], key=lambda r: (r['device'], r['p95_ms']))
         rows = []
         site = Site(cameras=int(values['cameras']), cameras_per_node=int(values['cameras_per_node']),
@@ -202,10 +238,6 @@ def lab_comparison(values, source=None):
                     detector_reserve=float(values['detector_reserve']))
         for r in trials:
             latency = r['p95_ms']
-            if (type(latency) not in (int, float) or not .001 <= latency <= 1e6
-                    or any(type(r[key]) is not int or r[key] < 0 for key in ('matched','small','fp'))
-                    or r['matched'] > 57 or r['small'] > min(r['matched'], 26) or r['matched']-r['small'] > 31):
-                raise ValueError('Invalid measurement')
             try:
                 nodes = topology(replace(site, detector_p95_ms=latency))['node_count']
             except ValueError:
@@ -215,11 +247,13 @@ def lab_comparison(values, source=None):
             rows.append('<tr>' + ''.join('<td>'+escape(str(v))+'</td>' for v in cells) + '</tr>')
         if not rows:
             return ''
-    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, AttributeError):
         return '<p class="note lab">Detector comparison unavailable. Check the local benchmark file.</p>'
+    origin = ('Imported machine measurements · ' + escape(field[0]) + '. Verify the hardware and runtime against the trial log.'
+              if field else 'These times came from an i7-14700HX laptop, Intel UHD and an RTX 4070 Laptop, '
+              'with different CPU quotas. Test the installation hardware separately.')
     return ('<details class="lab"><summary>Compare detector trials for this site</summary>'
-            '<p>Illustrative only. Prices and quote inputs stay unchanged. These times came from an i7-14700HX laptop, '
-            'Intel UHD and an RTX 4070 Laptop, with different CPU quotas. Test the installation hardware separately.</p>'
+            '<p>Illustrative only. Prices and quote inputs stay unchanged. ' + origin + '</p>'
             '<p>Each row uses your detection FPS, regions, time reserve and camera limit. '
             'A tiled call already includes its five passes. Over budget means even one busy feed exceeds the allowance.</p>'
             '<div class="lab-scroll" tabindex="0" role="region" aria-label="Lab results by detector">'
@@ -229,7 +263,7 @@ def lab_comparison(values, source=None):
             'Verify license, runtime integration, missed incidents and false alarms before selecting a model.</p></details>')
 
 
-def render(values=None, result=None, error=None, comparison=None, comparison_error=None):
+def render(values=None, result=None, error=None, comparison=None, comparison_error=None, *, field=None):
     values = values or DEFAULTS
     esc = lambda value: escape(str(value), quote=True)
     select = lambda name, options: '<select name="' + name + '" id="' + name + '">' + ''.join(
@@ -304,7 +338,7 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
             + '</p><p>Compute price source — ' + esc(result['compute_price_source']) + '</p>'
             + definition(rows) + '<h3>Assumptions to verify</h3><ul>'
             + ''.join('<li>' + esc(warning) + '</li>' for warning in result['warnings']) + '</ul>'
-            + lab_comparison(values) + comparison_html(comparison, comparison_error) + '</section>'
+            + lab_comparison(values, field=field) + comparison_html(comparison, comparison_error) + '</section>'
         )
     return '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CCTV Edge · Site estimate</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172823;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:12px 0}h2{line-height:1.2}p{max-width:72ch}.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:#3e6655}.intro{color:#52635c}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:24px;border:1px solid #ced8cf;border-radius:16px;background:white}form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-size:.85rem;font-weight:600;min-width:0}label span{display:block;font-size:.75rem;font-weight:400;color:#52635c;min-height:1.2em}input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #97ab9e;border-radius:6px;font:inherit;color:inherit;background:white}.vendor-input{grid-column:1/-1}textarea{resize:vertical;font-size:.8rem;min-width:0}.vendor-card{border-top:1px solid #ced8cf;padding:12px 0}.vendor-card h4{margin:4px 0}.vendor-result{margin-top:24px}.vendor-card details{overflow-wrap:anywhere}.check{grid-column:1/-1;display:flex;gap:10px;align-items:center}.check input{width:20px;margin:0}button{background:#1e513c;border:0;border-radius:8px;color:white;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}.actions{grid-column:1/-1}.print{background:white;color:#1e513c;border:1px solid #1e513c;margin:0 0 20px}.total{font-size:clamp(1.6rem,6vw,2.7rem);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.04em;margin:12px 0}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.capacity strong,.capacity span{display:block}.capacity strong{font-size:1.3rem}.capacity span{font-size:.8rem}.hardware{background:#edf5ef;padding:12px;border-radius:6px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #ddd;padding:8px 0}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}h3{margin:24px 0 8px;break-after:avoid}dt{min-width:0}li{margin:8px 0;font-size:.85rem}button:disabled{opacity:.5;cursor:default}.error{border-color:#ba4f37;color:#862d1b}.note{font-size:.85rem;color:#52635c}a{color:#1e513c}input:focus,select:focus,button:focus{outline:3px solid #e2b74c;outline-offset:2px}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:20px 12px}form,.result,.error{min-width:0;overflow-wrap:anywhere;padding:18px}form{gap:14px}}@media(max-width:380px){form{grid-template-columns:1fr}}@media print{@page{margin:14mm}body{background:white;font-size:10pt}main{padding:0;max-width:none}.layout{display:block}form{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:16px}input,select{padding:3px;border-color:#aaa}label{font-size:8pt}label span{font-size:7pt}.actions,.print,.intro,#updated,.vendor-input{display:none}.vendor-card details{display:block}.vendor-card details::details-content{content-visibility:visible;height:auto}.vendor-card{break-inside:auto}h1{font-size:22pt}.result{border:0;padding:0}h2{font-size:18pt}.total{font-size:28pt}.capacity div,li,dl div,label{break-inside:avoid}.result{break-inside:auto}h3{break-after:avoid}li{font-size:9pt}a{color:inherit}}
@@ -362,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, 'Use the loopback URL printed by this tool.')
         if self.path != '/':
             return self.respond(404, 'Page unavailable.')
-        return self.respond(200, render(result=calculate(DEFAULTS)))
+        return self.respond(200, render(result=calculate(DEFAULTS), field=getattr(self.server, 'field', None)))
 
     def do_POST(self):
         if not self.valid_request():
@@ -384,16 +418,25 @@ class Handler(BaseHTTPRequestHandler):
             comparison = compare_paste(values)
         except (ValueError, OverflowError, csv.Error, InvalidOperation) as error:
             comparison_error = str(error)
-        self.respond(200, render(values, result, comparison=comparison, comparison_error=comparison_error))
+        self.respond(200, render(values, result, comparison=comparison, comparison_error=comparison_error, field=getattr(self.server, 'field', None)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--detector-report', type=Path, help='Local camera-export JSON from the test appliance')
+    parser.add_argument('--machine', help='Label for imported measurements, e.g. N150 16GB')
     args = parser.parse_args()
+    if (args.machine is None) != (args.detector_report is None):
+        parser.error('Use --detector-report and --machine together.')
+    try:
+        field = field_report(args.detector_report, args.machine) if args.detector_report else None
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     if not 0 <= args.port <= 65535:
         parser.error('Port must be between 0 and 65535.')
     with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
+        server.field = field
         print(f'Open http://127.0.0.1:{server.server_port}', flush=True)
         try:
             server.serve_forever()

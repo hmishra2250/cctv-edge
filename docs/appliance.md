@@ -4,6 +4,8 @@
 
 The [Indian sourcing comparison](appliance-sourcing.md) puts the assembled Skullsaints Ash at ₹38,999 and a used M720q i5-8500T with 8 GB / 256 GB at ₹21,900 before resolving delivered price and applicable charges. Qualify the refurbished machine separately for a budget package. Neither machine was physically benchmarked here. Firmware support, RAM, wall power, warranty work and spare units affect lifetime cost. These are host prices only. Verify the exact variant, warranty and delivered price before quoting.
 
+Use the [physical machine checklist and paired replay checker](field-qualification.md) for every hardware change. Start with the [isolated stream test](../scripts/frigate-smoke/README.md) before making a site connection.
+
 ## What ran
 
 Two isolated runs on an **i7-14700HX** laptop, pinned Frigate 0.17.2, same YOLOv9 Tiny 320 model, 2 CPU cores of quota, 3 GiB container limit, five looping synthetic cameras, software decode and 3 FPS detection target. The GPU is Intel UHD. The RTX 4070 was excluded from both Frigate containers. Synthetic source preparation on the host uses an Intel render node, even in the CPU-only container trial. The model comparisons in [detector options](detector-options.md) are a separate workload.

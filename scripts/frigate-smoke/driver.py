@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 import datetime,json,os,pathlib,shutil,subprocess,time
-from helpers import archive_check, detector, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks
+from helpers import archive_check, detector, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks, encoder, fixture_command
 root=pathlib.Path(os.environ['FRIGATE_SMOKE_ROOT'])
 name=os.environ['FRIGATE_SMOKE_CONTAINER']
 image='ghcr.io/blakeblackshear/frigate:0.17.2'
 count,quota,repeats=options(os.environ)
 mode=decoder(os.environ)
 device=detector(os.environ)
+encoding=encoder(os.environ)
 specs=camera_specs(count)
 camera_ids=[spec['id'] for spec in specs]
 cpus=sorted(os.sched_getaffinity(0))
@@ -14,7 +15,7 @@ model=pathlib.Path(os.environ['FRIGATE_SMOKE_MODEL'])
 (root/'smoke/media/manual-event-smoke.mp4').unlink(missing_ok=True)
 capture=root/'smoke/capture.jsonl'
 capture.write_text('')
-results={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'synthetic_only':True,'model':'yolov9-t-320.onnx','image':image,'decode':mode,'detector_device':device,'profile':mode+' mixed H264/HEVC detection, H264 1920x1080 main record','cpu_quota_cores':quota,'affinity':cpus,'sample_count':repeats,'camera_count':count,'camera_inputs':{spec['id']:{key:spec[key] for key in ('codec','detect','record')} for spec in specs},'capture_file':'smoke/capture.jsonl','capture_complete':False}
+results={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'synthetic_only':True,'model':'yolov9-t-320.onnx','image':image,'decode':mode,'fixture_encoder':encoding,'detector_device':device,'profile':mode+' mixed H264/HEVC detection, H264 1920x1080 main record','cpu_quota_cores':quota,'affinity':cpus,'sample_count':repeats,'camera_count':count,'camera_inputs':{spec['id']:{key:spec[key] for key in ('codec','detect','record')} for spec in specs},'capture_file':'smoke/capture.jsonl','capture_complete':False}
 def command(args,timeout=20):
  return subprocess.run(args,capture_output=True,text=True,timeout=timeout)
 def request(path,body=None):
@@ -25,18 +26,18 @@ def request(path,body=None):
 created=False
 samples=[]
 try:
- high=command(['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-threads','1','-init_hw_device','vaapi=va:/dev/dri/renderD128','-filter_hw_device','va','-f','lavfi','-i','testsrc2=size=1920x1080:rate=15','-t','6','-vf','format=nv12,hwupload','-c:v','h264_vaapi','-qp','26','-an','-y',str(root/'synthetic-high.mp4')],timeout=30)
+ high=command(fixture_command(['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-threads','1','-init_hw_device','vaapi=va:/dev/dri/renderD128','-filter_hw_device','va','-f','lavfi','-i','testsrc2=size=1920x1080:rate=15','-t','6','-vf','format=nv12,hwupload','-c:v','h264_vaapi','-qp','26','-an','-y',str(root/'synthetic-high.mp4')], 'h264', encoding),timeout=120)
  if high.returncode:raise RuntimeError('Synthetic main generation failed '+high.stderr[-500:])
  if count==2:
-  motion=command(['ffmpeg','-v','error','-y','-threads','1','-filter_complex_threads','1','-vaapi_device','/dev/dri/renderD128','-f','lavfi','-i','color=c=black:s=640x360:r=15:d=20','-f','lavfi','-i','color=c=white:s=32x32:r=15:d=20','-filter_complex',"[0:v][1:v]overlay=x='40+mod(t*40,500)':y=160:enable='gte(t,5)',format=nv12,hwupload",'-c:v','h264_vaapi','-b:v','300k','-t','20','-an',str(root/'synthetic-motion-h264.mp4')],timeout=30)
+  motion=command(fixture_command(['ffmpeg','-v','error','-y','-threads','1','-filter_complex_threads','1','-vaapi_device','/dev/dri/renderD128','-f','lavfi','-i','color=c=black:s=640x360:r=15:d=20','-f','lavfi','-i','color=c=white:s=32x32:r=15:d=20','-filter_complex',"[0:v][1:v]overlay=x='40+mod(t*40,500)':y=160:enable='gte(t,5)',format=nv12,hwupload",'-c:v','h264_vaapi','-b:v','300k','-t','20','-an',str(root/'synthetic-motion-h264.mp4')], 'h264', encoding),timeout=120)
   if motion.returncode:raise RuntimeError('Synthetic motion generation failed '+motion.stderr[-500:])
-  hevc=command(['ffmpeg','-v','error','-y','-threads','1','-filter_threads','1','-vaapi_device','/dev/dri/renderD128','-i',str(root/'synthetic-motion-h264.mp4'),'-vf','format=nv12,hwupload','-c:v','hevc_vaapi','-profile:v','main','-b:v','300k','-an',str(root/'synthetic-motion-hevc.mp4')],timeout=30)
+  hevc=command(fixture_command(['ffmpeg','-v','error','-y','-threads','1','-filter_threads','1','-vaapi_device','/dev/dri/renderD128','-i',str(root/'synthetic-motion-h264.mp4'),'-vf','format=nv12,hwupload','-c:v','hevc_vaapi','-profile:v','main','-b:v','300k','-an',str(root/'synthetic-motion-hevc.mp4')], 'hevc', encoding),timeout=120)
   if hevc.returncode:raise RuntimeError('Synthetic HEVC generation failed '+hevc.stderr[-500:])
  else:
   for index,spec in enumerate(specs):
    detection=root/spec['detect'];detection.parent.mkdir(parents=True,exist_ok=True)
    shutil.copyfile(root/'synthetic-high.mp4',root/spec['record'])
-   fixture=command(motion_command(detection,spec['codec'],index),timeout=30)
+   fixture=command(fixture_command(motion_command(detection,spec['codec'],index),spec['codec'],encoding),timeout=120)
    if fixture.returncode:raise RuntimeError('Independent synthetic fixture generation failed '+fixture.stderr[-500:])
  args=['docker','run','--pull=never','-d','--name',name,'--network','none','--runtime','runc','--env','NVIDIA_VISIBLE_DEVICES=void','--env','CUDA_VISIBLE_DEVICES=','--memory','3g','--cpu-period','20000','--cpu-quota',str(int(20000*quota)),'--cpuset-cpus',','.join(map(str,cpus)),'--shm-size','256m',
  *(['--device','/dev/dri/renderD128'] if device=='GPU' or mode=='vaapi' else []),'--mount',f'type=bind,src={root}/smoke/config,dst=/config',
@@ -113,13 +114,16 @@ print(json.dumps(by_path))
   'frames_processed':any((s['camera'].get('process_fps') or 0)>0 for s in samples),
   'detector_requests':any((s['camera'].get('detection_fps') or 0)>0 for s in samples),
   'detector_inference':any((d.get('inference_speed') or 0)>0 for s in samples for d in s['detectors'].values()),
-  'mixed_hevc_frames':any((s['other_cameras']['synthetic_hevc'].get('process_fps') or 0)>0 for s in samples),
-  'mixed_hevc_detector_requests':any((s['other_cameras']['synthetic_hevc'].get('detection_fps') or 0)>0 for s in samples),
+  'mixed_hevc_frames':count==1 or any((s['other_cameras']['synthetic_hevc'].get('process_fps') or 0)>0 for s in samples),
+  'mixed_hevc_detector_requests':count==1 or any((s['other_cameras']['synthetic_hevc'].get('detection_fps') or 0)>0 for s in samples),
   'manual_event_created':all(events.values()),
   'requested_decoder':all(value==mode for value in results['active_decoders'].values()),
   'all_archives':all(results['archive_checks'].get(key,{}).get('ok') for key in camera_ids),
   'clip_served':results.get('manual_event_clip',{}).get('status')==200,
   'clip_main_resolution':any(stream.get('width')==1920 and stream.get('height')==1080 for stream in results.get('manual_event_clip_probe',{}).get('streams',[]))}
+ if count==1:
+  results['checks'].pop('mixed_hevc_frames')
+  results['checks'].pop('mixed_hevc_detector_requests')
  # Throughput and detector execution must coincide after startup.
  results['checks'].update(steady_checks(samples,camera_ids))
  logs=command(['docker','logs',name])

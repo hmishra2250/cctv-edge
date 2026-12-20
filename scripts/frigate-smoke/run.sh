@@ -6,8 +6,9 @@ umask 077
 if [[ ${1:-} == --help ]]; then
   echo 'FRIGATE_SMOKE_MODEL=/absolute/model.onnx ./run.sh [smoke|openvino]'
   echo 'Optional FRIGATE_SMOKE_ROOT, FRIGATE_SMOKE_SENSOR, FRIGATE_SMOKE_AC.'
-  echo 'For smoke, FRIGATE_SMOKE_CAMERAS=2|5, FRIGATE_SMOKE_CORES=0.5|1|2, FRIGATE_SMOKE_SAMPLES=3..45.'
+  echo 'For smoke, FRIGATE_SMOKE_CAMERAS=1..128, FRIGATE_SMOKE_CORES=0.5|1|2, FRIGATE_SMOKE_SAMPLES=3..45.'
   echo 'FRIGATE_SMOKE_DECODE=vaapi|software (default vaapi). FRIGATE_SMOKE_DETECTOR=GPU|CPU (default GPU).'
+  echo 'FRIGATE_SMOKE_ENCODER=vaapi|software. For desktops use FRIGATE_SMOKE_AC=desktop-mains.'
   echo 'Defaults remain 2 cameras, 0.5 CPU cores, 3 samples. Container inherits CPU affinity.'
   exit 0
 fi
@@ -23,10 +24,13 @@ FRIGATE_SMOKE_MODEL=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.arg
 export FRIGATE_SMOKE_ROOT=${FRIGATE_SMOKE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/cctv-edge/frigate-smoke}
 export FRIGATE_SMOKE_SENSOR=${FRIGATE_SMOKE_SENSOR:-/sys/class/hwmon/hwmon5/temp1_input}
 export FRIGATE_SMOKE_AC=${FRIGATE_SMOKE_AC:-/sys/class/power_supply/ADP1/online}
-[[ -r $FRIGATE_SMOKE_SENSOR && -r $FRIGATE_SMOKE_AC ]] || { echo 'Set readable package-temperature and AC-online paths' >&2; exit 2; }
-[[ $(cat /sys/class/drm/renderD128/device/vendor) == 0x8086 ]] || { echo 'This fixture requires Intel renderD128' >&2; exit 2; }
-docker image inspect ghcr.io/blakeblackshear/frigate:0.17.2 >/dev/null
+[[ -r $FRIGATE_SMOKE_SENSOR && ( -r $FRIGATE_SMOKE_AC || $FRIGATE_SMOKE_AC == desktop-mains ) ]] || { echo 'Set readable package-temperature and AC-online paths' >&2; exit 2; }
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+requires_intel=$(python3 "$HERE/helpers.py" needs-intel "$mode")
+if [[ $requires_intel == yes ]]; then
+  [[ -r /sys/class/drm/renderD128/device/vendor && $(cat /sys/class/drm/renderD128/device/vendor) == 0x8086 ]] || { echo 'Selected encode/decode/detector mode requires Intel renderD128' >&2; exit 2; }
+fi
+docker image inspect ghcr.io/blakeblackshear/frigate:0.17.2 >/dev/null
 export FRIGATE_SMOKE_CONTAINER="cctv-edge-frigate-smoke-$(python3 -c 'import secrets; print(secrets.token_hex(6))')"
 
 python3 - "$FRIGATE_SMOKE_ROOT" <<'PY'
@@ -48,6 +52,7 @@ if [[ $mode == smoke ]]; then
   for file in smoke/results.json smoke/capture.jsonl smoke/frigate.log synthetic-frigate-phase-result.json; do
     rm -f -- "$FRIGATE_SMOKE_ROOT/$file"
   done
+  python3 "$HERE/helpers.py" space "$FRIGATE_SMOKE_ROOT" > "$FRIGATE_SMOKE_ROOT/space-budget-bytes"
   python3 "$HERE/helpers.py" prepare "$FRIGATE_SMOKE_ROOT"
 else
   cp "$HERE/config.json" "$FRIGATE_SMOKE_ROOT/smoke/config/config.yml"
