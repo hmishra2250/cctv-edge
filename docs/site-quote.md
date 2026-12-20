@@ -55,3 +55,16 @@ The stdlib tests verify planner parity for every count from 1 through 128 and co
 On 20 December 2026 the extended form was exercised through the private SSH forward in WebKit and Chromium at 390×844 and 1440×1000. The run checked the reference quote, invalidation after editing, NVR reuse, calculations for 1, 6, 15, 129, 425 and bandwidth-limited 128 cameras, print state, no horizontal overflow, no external requests and no JavaScript errors. Chromium also produced an A4 PDF. Both engines ran on desktop, including a phone-sized viewport.
 
 See [the matrix](site-matrix.csv) for initial comparisons and [the local evidence](india-market.md) for examples of partially populated recorders.
+
+## Use a measured detector time in a quote
+
+Leave **Measured detector p95 per region** empty for the original manual allocation. Otherwise the form and CLI model one serial detector worker per host. Enter a high-percentile wall time from the actual hardware, model and runtime, including transfers and preprocessing for one region. Set detection FPS, busy regions per frame and a reserve for bursts. If the timing already includes the full set of crops for one image, enter one region to avoid counting the work twice.
+
+```sh
+python3 scripts/plan_site.py --cameras 17 --detector-p95-ms 35 --detect-fps 5 \
+  --regions-per-frame 2 --detector-reserve 0.30
+```
+
+This example assumes every camera is active. One camera consumes 35 × 5 × 2 = 350 ms of detector time per second. With 700 ms/s available, one host takes two cameras. Allocation is eight pairs plus one single. The recorder comparison is still one 32-channel recorder and the default 2 Mb/s, 7-day continuous estimate is still 3.213 decimal TB with a 20% disk reserve. These are illustrative inputs. Use a real incoming bandwidth limit and installed compute quote before selling.
+
+The lower of the detector screen and the manually selected camera cap controls the split. A single camera exceeding the budget is rejected. An entered total compute quote stays a site total, so verify the quote covers every new host. This is an all-motion planning calculation. P95 is a sample percentile, not a deadline guarantee. Decoder, tracker, network, heat, shared memory, multi-stream scheduling, outages and local event quality still require a soak test. Do not assume the laptop's times apply to a mini PC.

@@ -62,3 +62,27 @@ class ScaleTests(unittest.TestCase):
         self.assertEqual(float(rows[0]["continuous_TB"]), 2.835)
         self.assertEqual(float(rows[1]["events_only_edge_TB"]), 5.184)
         self.assertEqual(float(rows[2]["design_peak_in_Mbps"]), 516)
+
+
+class DetectorBudgetTests(unittest.TestCase):
+    def test_detector_limits_only_analytics(self):
+        base = plan(Site(cameras=17))
+        screened = plan(Site(cameras=17, detector_p95_ms=35, detect_fps=5, regions_per_frame=2))
+        self.assertEqual(screened['effective_cameras_per_node'], 2)
+        self.assertEqual(screened['node_count'], 9)
+        self.assertEqual(screened['busy_detector_ms_per_second'], 700)
+        for key in ['edge_capacity_tb', 'recorder_layout', 'recording_mbps']:
+            self.assertEqual(screened[key], base[key])
+
+    def test_fractional_limit_and_manual_cap(self):
+        for n in (1, 7, 128, 129, 500):
+            a = plan(Site(cameras=n, detector_p95_ms=12.5, detect_fps=4, cameras_per_node=16))
+            self.assertEqual(a['node_count'], (n+13)//14)
+            b = plan(Site(cameras=n, detector_p95_ms=12.5, detect_fps=4, cameras_per_node=3))
+            self.assertEqual(b['node_count'], (n+2)//3)
+
+    def test_invalid_and_overloaded_inputs(self):
+        for values in [dict(detector_p95_ms=500), dict(detector_p95_ms=0), dict(detect_fps=float('nan')),
+                       dict(detector_reserve=1), dict(regions_per_frame=1.2), dict(regions_per_frame=False)]:
+            with self.assertRaises(ValueError):
+                plan(Site(**values))

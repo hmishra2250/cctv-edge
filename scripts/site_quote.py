@@ -23,6 +23,10 @@ FIELDS = (
     ('recorder_channels', 'Channels per recorder · optional limit', '1', None),
     ('recorder_mbps', 'Ingress limit per recorder · Mbps', '0.001', None),
     ('cameras_per_node', 'Maximum cameras per edge node · planning assumption', '1', None),
+    ('detector_p95_ms', 'Measured detector p95 per region · ms', '0.001', None),
+    ('detect_fps', 'Detection frames per second per camera', '0.001', '1000'),
+    ('regions_per_frame', 'Busy regions per frame', '1', '10000'),
+    ('detector_reserve', 'Detector time reserved · fraction', '0.01', '0.99'),
     ('retention_days', 'Base retention · days', '1', None),
     ('event_days', 'Event retention · days', '1', None),
     ('duty_factor', 'Motion retained fraction · 0 to 1', '0.01', '1'),
@@ -34,8 +38,8 @@ FIELDS = (
     ('storage_inr_per_tb', 'Storage allowance per decimal TB · INR', '1', None),
     ('fixed_overhead_inr', 'Cameras, power, install, support and tax · INR', '1', None),
 )
-OPTIONAL = {'available_tb', 'nvr_available_tb', 'compute_inr', 'recorder_channels', 'recorder_mbps', 'peak_mbps'}
-INTEGERS = {'recorder_channels', 'cameras_per_node'}
+OPTIONAL = {'detector_p95_ms', 'available_tb', 'nvr_available_tb', 'compute_inr', 'recorder_channels', 'recorder_mbps', 'peak_mbps'}
+INTEGERS = {'regions_per_frame', 'recorder_channels', 'cameras_per_node'}
 PRESETS = (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128)
 DEFAULTS = {k: '' if v is None else str(v) for k, v in asdict(Site()).items()}
 DEFAULTS['site_name'] = ''
@@ -192,6 +196,10 @@ def render(values=None, result=None, error=None, comparison=None, comparison_err
     controls += '<label class="check"><input type="checkbox" name="reuse_nvr" value="true"' + (' checked' if values['reuse_nvr'] == 'true' else '') + '> Reuse NVR for continuous recording</label>'
     for name, label, step, maximum in FIELDS:
         hints = {
+            'detector_p95_ms': 'Blank keeps the manual camera limit. Use timings from the proposed device.',
+            'detect_fps': 'Used only with measured latency. Does not change the recording FPS.',
+            'regions_per_frame': 'At simultaneous motion. Include extra crops if timed separately.',
+            'detector_reserve': '0.30 leaves 30% free for bursts. Assumes one serial worker per node.',
             'compute_inr': 'Total for all edge nodes. Blank uses the planner allowance.',
             'recorder_channels': 'Independent of camera count. Blank lets the planner choose a tier.',
             'recorder_mbps': 'Requires a channel rating. Blank means bandwidth is unverified.',

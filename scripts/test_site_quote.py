@@ -32,6 +32,13 @@ class QuoteTests(unittest.TestCase):
             prices = compare_paste(dict(values, bitrate_mbps=rate))
             self.assertEqual(prices['ranked'][0]['total_inr'], best)
 
+    def test_detection_measurement_changes_node_layout(self):
+        fields = dict(DEFAULTS, cameras='17', detector_p95_ms='35', detect_fps='5', regions_per_frame='2')
+        values = values_from_form(urllib.parse.urlencode(fields))
+        result = calculate(values)
+        self.assertEqual(result['node_count'], 9)
+        self.assertIn('700.0 ms/s', render(values, result))
+
     def test_presets_match_planner(self):
         for count in (*range(1, 129), 129, 257, 425):
             self.assertEqual(calculate(dict(DEFAULTS, cameras=str(count))), plan(Site(cameras=count)))

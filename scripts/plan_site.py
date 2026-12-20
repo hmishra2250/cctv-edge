@@ -29,6 +29,10 @@ class Site:
     recorder_mbps: float | None = None
     peak_mbps: float | None = None
     cameras_per_node: int = 16
+    detector_p95_ms: float | None = None
+    detect_fps: float = 3.0
+    regions_per_frame: int = 1
+    detector_reserve: float = 0.30
 
 
 def _number(name, value, minimum=0.0, maximum=None):
@@ -77,9 +81,27 @@ def topology(site: Site) -> dict:
         units = (count + usable - 1) // usable
         spare = units * usable - count
         layout = _layout([(units, rated)])
-    nodes = (count + site.cameras_per_node - 1) // site.cameras_per_node
+    # One serial inference worker per node. Keep whole cameras on the same node.
+    _number("detect_fps", site.detect_fps, .001, 1000)
+    if type(site.regions_per_frame) is not int or not 1 <= site.regions_per_frame <= 10000:
+        raise ValueError("regions_per_frame must be a positive integer up to 10000")
+    _number("detector_reserve", site.detector_reserve, maximum=1)
+    if site.detector_reserve == 1:
+        raise ValueError("detector_reserve must be below 1")
+    limit = site.cameras_per_node
+    service_ms = None
+    if site.detector_p95_ms is not None:
+        _number("detector_p95_ms", site.detector_p95_ms, .001)
+        service_ms = Fraction(str(site.detector_p95_ms)) * Fraction(str(site.detect_fps)) * site.regions_per_frame
+        budget = 1000 * (1 - Fraction(str(site.detector_reserve)))
+        limit = min(limit, budget // service_ms)
+        if limit < 1:
+            raise ValueError("One busy camera exceeds the detector budget. Test a faster detector or host.")
+    nodes = (count + limit - 1) // limit
     base, extra = divmod(count, nodes)
     return {
+        "effective_cameras_per_node": limit,
+        "busy_detector_ms_per_second": float(service_ms * (base + int(bool(extra)))) if service_ms else None,
         "node_count": nodes, "max_node_cameras": base + int(bool(extra)),
         "node_layout": _layout([(extra, base + 1), (nodes - extra, base)]),
         "recording_mbps": count * site.bitrate_mbps, "peak_recording_mbps": count * peak,
@@ -154,6 +176,16 @@ def plan(site: Site) -> dict:
         "Duty factors are assumptions until measured on representative day/night and busy-scene footage.",
         "Storage cost is a linear estimate. Buy whole supported disks and verify their write endurance.",
     ]
+    if site.detector_p95_ms is not None:
+        warnings.append(
+            f"Detector screening uses {site.detector_p95_ms:g} ms p95 × {site.detect_fps:g} FPS × "
+            f"{site.regions_per_frame} regions on each active camera, with {site.detector_reserve:.1%} time reserved. "
+            f"Plan up to {sizing['effective_cameras_per_node']} cameras per host under these assumptions. "
+            f"The busiest host uses {sizing['busy_detector_ms_per_second']:.1f} ms/s of serial inference. "
+            "Measure decode, queue delays and event recall under simultaneous motion on the quoted hardware."
+        )
+        if site.compute_inr is not None and sizing['node_count'] > 1:
+            warnings.append(f"Confirm your total compute quote covers all {sizing['node_count']} hosts.")
     if site.peak_mbps is None:
         warnings.append("Peak input defaults to the average. Measure busy-scene peak Mbps per camera including overhead.")
     if site.recorder_mbps is None:
@@ -226,6 +258,10 @@ def main(argv=None):
     parser.add_argument("--peak-mbps", type=float, help="peak incoming Mbps per camera, including overhead")
     parser.add_argument("--storage-inr-per-tb", type=float, default=5000.0, help="planning allowance, replace with a local quote")
     parser.add_argument("--fixed-overhead-inr", type=float, default=0.0, help="camera/network/power/install/support/tax allowance, excluded by default")
+    parser.add_argument("--detector-p95-ms", type=float, help="measured p95 milliseconds per region, optional")
+    parser.add_argument("--detect-fps", type=float, default=3, help="busy detector frames per camera per second")
+    parser.add_argument("--regions-per-frame", type=int, default=1)
+    parser.add_argument("--detector-reserve", type=float, default=.30, help="fraction of time kept available")
     parser.add_argument("--json", action="store_true", help="emit structured output")
     args = vars(parser.parse_args(argv))
     json_output = args.pop("json")
