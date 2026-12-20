@@ -218,7 +218,7 @@ def check(root, limit=1800, tolerance=.002):
                   phase_passed=timing['phase_passed'], temperature_evidence=timing['cpu_samples']>0)
     return dict(passed=all(checks.values()), synthetic_only=True, checks=checks,
                 scope='Pixels, frame order and relative timing within all exported event clips from their join points. Does not establish continuous archive completeness, frames before joining, audio preservation, recognition quality or detection of all events.',
-                decoder=raw['decode'], detector_device=raw['detector_device'], cpu_quota_cores=raw.get('cpu_quota_cores'),
+                decoder=raw['decode'], input_threads=raw.get('decode_threads','auto'), detector_device=raw['detector_device'], cpu_quota_cores=raw.get('cpu_quota_cores'),
                 camera_count=count, processing=summary, telemetry=timing,
                 source_frames=source_counts[0] if len(source_counts)==count and len(set(source_counts))==1 else None,
                 sources=sources, unique_clip_decodes=len(clip_hashes), clips=clips,

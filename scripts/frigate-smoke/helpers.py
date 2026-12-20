@@ -70,8 +70,16 @@ def detector(environment):
     return device
 
 
-def configuration(template, count, mode='vaapi', device='GPU'):
+def decode_threads(environment):
+    value = environment.get('FRIGATE_SMOKE_THREADS', 'auto')
+    if value not in ('auto', '1', '2') or (value != 'auto' and decoder(environment) != 'software'):
+        raise ValueError('Use auto, or 1 or 2 threads with software decoding')
+    return value
+
+
+def configuration(template, count, mode='vaapi', device='GPU', threads='auto'):
     decoder({'FRIGATE_SMOKE_DECODE': mode})
+    decode_threads({'FRIGATE_SMOKE_THREADS': threads, 'FRIGATE_SMOKE_DECODE': mode})
     camera_specs(count)
     result = copy.deepcopy(template)
     result['detectors']['ov']['device'] = detector({'FRIGATE_SMOKE_DETECTOR': device})
@@ -79,8 +87,15 @@ def configuration(template, count, mode='vaapi', device='GPU'):
         result['ffmpeg']['hwaccel_args'] = []
         for camera in result['cameras'].values():
             camera['ffmpeg']['hwaccel_args'] = []
-    if count == 2:
+    def apply_threads():
+        if threads != 'auto':
+            for camera in result['cameras'].values():
+                for entry in camera['ffmpeg']['inputs']:
+                    if 'detect' in entry['roles']:
+                        entry['input_args'] += ' -threads ' + threads
         return result
+    if count == 2:
+        return apply_threads()
     cameras = {}
     for spec in camera_specs(count):
         cameras[spec['id']] = {'ffmpeg': {'hwaccel_args': 'preset-vaapi' if mode == 'vaapi' else [], 'inputs': [
@@ -90,7 +105,7 @@ def configuration(template, count, mode='vaapi', device='GPU'):
              'roles': ['record']},
         ]}}
     result['cameras'] = cameras
-    return result
+    return apply_threads()
 
 
 def archive_check(camera_id, count, event, info, metadata):
@@ -240,7 +255,7 @@ def main():
         raise SystemExit('Use helpers.py prepare SCRATCH or helpers.py timeout')
     destination = Path(sys.argv[2]) / 'smoke/config/config.yml'
     template = json.loads(Path(__file__).with_name('config.json').read_text())
-    destination.write_text(json.dumps(configuration(template, count, decoder(os.environ), detector(os.environ)), indent=2) + '\n')
+    destination.write_text(json.dumps(configuration(template, count, decoder(os.environ), detector(os.environ), decode_threads(os.environ)), indent=2) + '\n')
 
 
 if __name__ == '__main__':

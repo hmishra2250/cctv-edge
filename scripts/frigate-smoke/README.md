@@ -122,3 +122,9 @@ python3 -m unittest discover -s scripts/frigate-smoke -p 'test_*.py'
 python3 -m unittest discover -s tests -p test_frigate_smoke.py
 bash -n scripts/frigate-smoke/run.sh
 ```
+
+## Test decoder contention
+
+Keep camera inputs, model, output FPS, limits and recording settings fixed. Use a different scratch root per attempt. Under software decode compare the default `FRIGATE_SMOKE_THREADS=auto` with `1` or `2`. The override places FFmpeg's input thread option before the detection input and leaves separate recording inputs alone. The smoke driver checks the running decoder arguments in the isolated container. It records only the mode and thread count. The option does not constrain the detector runtime or change the encoded recording stream.
+
+Try 45 polls to obtain more than five minutes of counters. Compare all samples including startup, then inspect the steady interval separately. Check the [eight-camera reference runs](../../docs/appliance.md#eight-feeds-on-the-same-laptop). Reproduce using `FRIGATE_SMOKE_CAMERAS=8`, `FRIGATE_SMOKE_CORES=2`, `FRIGATE_SMOKE_SAMPLES=15`, `FRIGATE_SMOKE_ENCODER=software`, `FRIGATE_SMOKE_DECODE=software` and `FRIGATE_SMOKE_DETECTOR=CPU` or `GPU`.

@@ -23,6 +23,17 @@ The [CPU report](benchmarks/appliance-cpu.json) covers 1,050 frame positions in 
 
 The shorter clip matters. Internal frame equality does not guarantee the same captured interval. Require a separate check of wall-clock coverage before and after a real incident, as well as audio, camera-side losses and continuous archive retention. No live cameras or customer media were used.
 
+### Eight feeds on the same laptop
+
+The second comparison used eight software-encoded synthetic fixtures, alternating H.264 and HEVC detection streams with 1080p H.264 main recordings, 15 polls, software decoding and the same two-core quota, Frigate container, detector graph and 3 FPS target. Each configuration ran once. Fixture encoding differed from the original five-camera test.
+
+| OpenVINO | Median detector | Min process FPS | Max skipped FPS | After first three polls, min FPS / max skipped | Peak CPU | Verified clip positions |
+|---|---:|---:|---:|---:|---:|---:|
+| [CPU](benchmarks/eight-cpu.json) | 47.99 ms | 2.90 | 0 | 2.90 / 0 | 78 °C | 1,515/1,515 |
+| [Intel UHD](benchmarks/eight-gpu.json) | 8.40 ms | 2.70 | 0.37 | 3.00 / 0 | 72 °C | 1,620/1,620 |
+
+The Intel detector took 82.5% less time. The first three polls show startup loss, and the CPU run sometimes processed only 2.90 FPS. Both passed the short smoke checks. Neither meets the stricter full-window 3.00 FPS, zero skips and five-minute evidence rule. The 16 manual clips covered 12–14 seconds each and all 3,135 decoded positions matched from their join points. These generated loops cannot establish real event recall, archive coverage or N150 capacity.
+
 ## Select a profile
 
 Start with [the hardware probe](hardware-probe.md). Put one profile in the local `.env` file on Linux. Leave the camera list and source roles fixed while changing compute. Keep the same Compose file selection on subsequent starts, stops and replay runs.

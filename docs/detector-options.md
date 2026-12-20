@@ -98,3 +98,17 @@ The latest small RF-DETR **Atto/Femto/Pico detection** models are under **PML 1.
 Measure the four primary candidates on the same held-out CCTV clips using correct family preprocessing. Include daylight, infrared, glare, rain, insects, occlusion, small distant people, motorcycles, and crowded scenes. Record person/vehicle event recall, false alerts per camera-hour, missed-event duration, p50/p95 end-to-end latency, CPU utilization, GPU utilization, resident memory, wall power, and thermals after sustained load. Camera count capacity must include decoding, motion, tracking, storage and simultaneous activity.
 
 Start with publisher FP32/FP16 baselines. INT8 requires representative calibration and a separate quality comparison. Neither quantization nor lowering image resolution is automatically lossless. Keep the recording stream unchanged while evaluating inference changes. This research provides reproducible sources and available artifacts. It does not certify any model as detecting every event or promise a best model before target-device and site-quality measurements.
+
+## Measurements that change the pilot shortlist
+
+The [42 ONNX trials](benchmarks/detector-lab.json) cover ten detectors on a shared laptop. CPU and GPU paths use different quotas. Of 57 labelled people in 24 public COCO images, 26 were under 64 pixels tall. The latency values include preprocessing and postprocessing, exclude video capture and tracking, and use 72 warm measurements. On Intel UHD, the reported OpenVINO FP16 hint gave these three practical test cases.
+
+| Test case | Model | p95 ms | People / small | False positives |
+|---|---|---:|---:|---:|
+| Near doorway | YOLOX Nano | 10.27 | 25 / 1 | 1 |
+| Distant approach with limited false alerts | RTMDet Tiny | 38.73 | 32 / 7 | 2 |
+| Review with a human | D-FINE Nano | 44.89 | 42 / 12 | 15 |
+
+RTMDet Tiny improved median time by 31.9% compared with its FP32 hint and preserved the observed matches. Four overlapping crops plus the full image approximately doubled the small matches for DEIMv2 Nano from 5 to 10, but its p95 rose to 220.89 ms with 11 false positives. Keep this a review experiment. A post-hoc confidence increase on DEIMv2 Pico from 0.50 to 0.60 eliminated two false positives on the tuning half, then lost a person on the separate check half.
+
+These are shortlisting results on the i7-14700HX's Intel UHD. They cannot be used as N150 throughput or incident recall. The [isolated stream fixture](../scripts/frigate-smoke/README.md) retains its existing YOLOv9 Tiny 320 detector. To try a different export in the product, first validate its resize, labels, box format, NMS and threshold semantics against the reference output, then run the [paired physical qualification](field-qualification.md) and measure alerts per camera-hour.

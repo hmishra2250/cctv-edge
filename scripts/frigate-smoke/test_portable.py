@@ -16,6 +16,18 @@ spec.loader.exec_module(helpers)
 
 
 class PortableTests(unittest.TestCase):
+    def test_decoder_thread_limit_only_applies_to_detection_inputs(self):
+        template = json.loads((HERE/'config.json').read_text())
+        for count in (1, 2, 8, 128):
+            data = helpers.configuration(template, count, 'software', 'GPU', '1')
+            for cam in data['cameras'].values():
+                for entry in cam['ffmpeg']['inputs']:
+                    self.assertEqual('-threads 1' in entry['input_args'], 'detect' in entry['roles'])
+        with self.assertRaises(ValueError):
+            helpers.configuration(template, 8, 'vaapi', 'GPU', '1')
+        with self.assertRaises(ValueError):
+            helpers.configuration(template, 8, 'software', 'GPU', '-1')
+
     def test_software_host_needs_no_intel_device(self):
         env = {'FRIGATE_SMOKE_ENCODER': 'software', 'FRIGATE_SMOKE_DECODE': 'software',
                'FRIGATE_SMOKE_DETECTOR': 'CPU'}

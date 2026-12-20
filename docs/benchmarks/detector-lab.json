@@ -9,6 +9,17 @@
       "model": "LibreDEIMv2atto ONNX",
       "device": "igpu",
       "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 13.751,
+      "matched": 22,
+      "small": 0,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2atto ONNX",
+      "device": "igpu",
+      "backend": "openvino",
       "precision": "FP32",
       "p95_ms": 13.565,
       "matched": 22,
@@ -42,6 +53,17 @@
       "model": "LibreDEIMv2n ONNX",
       "device": "igpu",
       "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 44.263,
+      "matched": 31,
+      "small": 5,
+      "fp": 3,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2n ONNX",
+      "device": "igpu",
+      "backend": "openvino",
       "precision": "FP32",
       "p95_ms": 46.648,
       "matched": 31,
@@ -61,6 +83,50 @@
       "terms": "apache-2.0"
     },
     {
+      "model": "LibreDEIMv2n ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 14.818,
+      "matched": 31,
+      "small": 5,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2pico ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 34.842,
+      "matched": 27,
+      "small": 3,
+      "fp": 7,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2pico ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 35.793,
+      "matched": 26,
+      "small": 3,
+      "fp": 8,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2pico ONNX",
+      "device": "cpu",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 152.904,
+      "matched": 26,
+      "small": 3,
+      "fp": 8,
+      "terms": "apache-2.0"
+    },
+    {
       "model": "LibreDEIMv2pico ONNX",
       "device": "cuda",
       "backend": "ort",
@@ -69,6 +135,17 @@
       "matched": 26,
       "small": 3,
       "fp": 9,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDFINEn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 44.888,
+      "matched": 42,
+      "small": 12,
+      "fp": 15,
       "terms": "apache-2.0"
     },
     {
@@ -108,6 +185,17 @@
       "model": "LibreRFDETRn ONNX",
       "device": "igpu",
       "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 72.938,
+      "matched": 32,
+      "small": 4,
+      "fp": 6,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRFDETRn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
       "precision": "FP32",
       "p95_ms": 123.943,
       "matched": 32,
@@ -141,6 +229,17 @@
       "model": "LibreRTMDett ONNX",
       "device": "igpu",
       "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 38.735,
+      "matched": 32,
+      "small": 7,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreRTMDett ONNX",
+      "device": "igpu",
+      "backend": "openvino",
       "precision": "FP32",
       "p95_ms": 55.25,
       "matched": 32,
@@ -160,11 +259,77 @@
       "terms": "apache-2.0"
     },
     {
+      "model": "LibreRTMDett ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 21.622,
+      "matched": 31,
+      "small": 7,
+      "fp": 2,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2n ONNX + four tiles",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 220.886,
+      "matched": 36,
+      "small": 10,
+      "fp": 11,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreDEIMv2pico ONNX + four tiles",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 175.49,
+      "matched": 33,
+      "small": 9,
+      "fp": 14,
+      "terms": "apache-2.0"
+    },
+    {
+      "model": "LibreTinyFormers ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 157.354,
+      "matched": 34,
+      "small": 6,
+      "fp": 7,
+      "terms": "apache-2.0 AND dinov3"
+    },
+    {
+      "model": "LibreTinyFormers ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP32",
+      "p95_ms": 276.101,
+      "matched": 34,
+      "small": 6,
+      "fp": 7,
+      "terms": "apache-2.0 AND dinov3"
+    },
+    {
       "model": "LibreTinyFormers ONNX",
       "device": "cpu",
       "backend": "ort",
       "precision": "FP32",
       "p95_ms": 3078.467,
+      "matched": 34,
+      "small": 6,
+      "fp": 7,
+      "terms": "apache-2.0 AND dinov3"
+    },
+    {
+      "model": "LibreTinyFormers ONNX",
+      "device": "cuda",
+      "backend": "ort",
+      "precision": "FP32",
+      "p95_ms": 34.464,
       "matched": 34,
       "small": 6,
       "fp": 7,
@@ -218,6 +383,17 @@
       "model": "LibreYOLO9t ONNX",
       "device": "igpu",
       "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 23.945,
+      "matched": 26,
+      "small": 3,
+      "fp": 2,
+      "terms": "mit"
+    },
+    {
+      "model": "LibreYOLO9t ONNX",
+      "device": "igpu",
+      "backend": "openvino",
       "precision": "FP32",
       "p95_ms": 32.555,
       "matched": 26,
@@ -246,6 +422,17 @@
       "small": 3,
       "fp": 2,
       "terms": "mit"
+    },
+    {
+      "model": "LibreYOLOXn ONNX",
+      "device": "igpu",
+      "backend": "openvino",
+      "precision": "FP16 hint",
+      "p95_ms": 10.268,
+      "matched": 25,
+      "small": 1,
+      "fp": 1,
+      "terms": "apache-2.0"
     },
     {
       "model": "LibreYOLOXn ONNX",

@@ -8,6 +8,7 @@ if [[ ${1:-} == --help ]]; then
   echo 'Optional FRIGATE_SMOKE_ROOT, FRIGATE_SMOKE_SENSOR, FRIGATE_SMOKE_AC.'
   echo 'For smoke, FRIGATE_SMOKE_CAMERAS=1..128, FRIGATE_SMOKE_CORES=0.5|1|2, FRIGATE_SMOKE_SAMPLES=3..45.'
   echo 'FRIGATE_SMOKE_DECODE=vaapi|software (default vaapi). FRIGATE_SMOKE_DETECTOR=GPU|CPU (default GPU).'
+  echo 'FRIGATE_SMOKE_THREADS=auto|1|2 for software decode. Applies before the detection input.'
   echo 'FRIGATE_SMOKE_ENCODER=vaapi|software. For desktops use FRIGATE_SMOKE_AC=desktop-mains.'
   echo 'Defaults remain 2 cameras, 0.5 CPU cores, 3 samples. Container inherits CPU affinity.'
   exit 0

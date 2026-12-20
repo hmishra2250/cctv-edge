@@ -1,0 +1,424 @@
+{
+  "passed": true,
+  "synthetic_only": true,
+  "checks": {
+    "driver_complete": true,
+    "samples_complete": true,
+    "all_clips_match": true,
+    "decoder_healthy": true,
+    "phase_passed": true,
+    "temperature_evidence": true
+  },
+  "scope": "Pixels, frame order and relative timing within all exported event clips from their join points. Does not establish continuous archive completeness, frames before joining, audio preservation, recognition quality or detection of all events.",
+  "decoder": "software",
+  "detector_device": "CPU",
+  "cpu_quota_cores": 2.0,
+  "camera_count": 8,
+  "processing": {
+    "complete": true,
+    "samples": 15,
+    "cameras": [
+      {
+        "camera": "camera_1",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.2,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.8
+          }
+        }
+      },
+      {
+        "camera": "camera_2",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.2,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.8
+          }
+        }
+      },
+      {
+        "camera": "camera_3",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.3,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.8
+          }
+        }
+      },
+      {
+        "camera": "camera_4",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.3,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.8
+          }
+        }
+      },
+      {
+        "camera": "camera_5",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.3,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.8
+          }
+        }
+      },
+      {
+        "camera": "camera_6",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.2,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.9
+          }
+        }
+      },
+      {
+        "camera": "camera_7",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.3,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.9
+          }
+        }
+      },
+      {
+        "camera": "camera_8",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 2.9,
+            "max": 3.2,
+            "median": 3.0
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.7,
+            "max": 2.9,
+            "median": 1.9
+          }
+        }
+      }
+    ],
+    "median_detector_inference_ms": 47.99,
+    "inference_samples": 15,
+    "minimum_process_fps": 2.9,
+    "maximum_skipped_fps": 0.0,
+    "after_first_three_polls": {
+      "samples": 12,
+      "minimum_process_fps": 2.9,
+      "maximum_skipped_fps": 0.0,
+      "complete": true
+    }
+  },
+  "telemetry": {
+    "elapsed_seconds": 186.01,
+    "phase_passed": true,
+    "cpu_samples": 62,
+    "maximum_cpu_c": 78.0,
+    "gpu_temperature_c": null,
+    "temperature_scope": "CPU samples from this synthetic run. This harness does not log GPU temperature."
+  },
+  "source_frames": 90,
+  "sources": [
+    {
+      "camera": "camera_1",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_2",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_3",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_4",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_5",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_6",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_7",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    },
+    {
+      "camera": "camera_8",
+      "sha256": "d4fee9de004a45dce80128e0c03da936c6fc4c3aa456a9c48d11eb1b2f61333f",
+      "frames": 90,
+      "dimensions": "1920x1080"
+    }
+  ],
+  "unique_clip_decodes": 2,
+  "clips": [
+    {
+      "camera": "camera_1",
+      "sha256": "acf2952359a054e01bdf6d110c176328b7d513d1aec23e62fc154923feccff95",
+      "reused_decode": false,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 180,
+      "matching_frames": 180,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_2",
+      "sha256": "acf2952359a054e01bdf6d110c176328b7d513d1aec23e62fc154923feccff95",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 180,
+      "matching_frames": 180,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_3",
+      "sha256": "acf2952359a054e01bdf6d110c176328b7d513d1aec23e62fc154923feccff95",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 180,
+      "matching_frames": 180,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_4",
+      "sha256": "1c59c1334a3efc0bc2e89b610679204e95d6b48949d2567495729839b92de0c2",
+      "reused_decode": false,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 195,
+      "matching_frames": 195,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_5",
+      "sha256": "1c59c1334a3efc0bc2e89b610679204e95d6b48949d2567495729839b92de0c2",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 195,
+      "matching_frames": 195,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_6",
+      "sha256": "1c59c1334a3efc0bc2e89b610679204e95d6b48949d2567495729839b92de0c2",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 195,
+      "matching_frames": 195,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_7",
+      "sha256": "1c59c1334a3efc0bc2e89b610679204e95d6b48949d2567495729839b92de0c2",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 195,
+      "matching_frames": 195,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_8",
+      "sha256": "1c59c1334a3efc0bc2e89b610679204e95d6b48949d2567495729839b92de0c2",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 195,
+      "matching_frames": 195,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    }
+  ],
+  "skipped_scope": "skipped_fps values are sampled rates. They cannot be summed into a dropped-frame count."
+}

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 import datetime,json,os,pathlib,shutil,subprocess,time
-from helpers import archive_check, detector, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks, encoder, fixture_command
+from helpers import archive_check, decode_threads, detector, decoder, decoder_errors, decoder_ok, FIELDS, camera_specs, motion_command, options, snapshot, steady_checks, encoder, fixture_command
 root=pathlib.Path(os.environ['FRIGATE_SMOKE_ROOT'])
 name=os.environ['FRIGATE_SMOKE_CONTAINER']
 image='ghcr.io/blakeblackshear/frigate:0.17.2'
 count,quota,repeats=options(os.environ)
 mode=decoder(os.environ)
+threads=decode_threads(os.environ)
 device=detector(os.environ)
 encoding=encoder(os.environ)
 specs=camera_specs(count)
@@ -80,12 +81,16 @@ for p in pathlib.Path('/proc').glob('[0-9]*/cmdline'):
  if not args or pathlib.Path(args[0]).name != 'ffmpeg' or 'rawvideo' not in args: continue
  for arg in args:
   if arg.startswith('/synthetic/') and arg.endswith('.mp4'):
-   by_path[arg]=args[args.index('-hwaccel')+1] if '-hwaccel' in args else 'software'
+   before=args[:args.index('-i')] if '-i' in args else []
+   flags=[before[i+1] for i,v in enumerate(before[:-1]) if v=='-threads']
+   by_path[arg]=[args[args.index('-hwaccel')+1] if '-hwaccel' in args else 'software',flags[-1] if flags else 'auto']
 print(json.dumps(by_path))
 '''
  modes=command(['docker','exec',name,'python3','-c',probe_modes])
  paths=json.loads(modes.stdout) if modes.returncode==0 else {}
- results['active_decoders']={spec['id']:paths.get('/synthetic/'+spec['detect']) for spec in specs}
+ results['decode_threads']=threads
+ results['active_decoders']={spec['id']:paths.get('/synthetic/'+spec['detect'],[None,None])[0] for spec in specs}
+ results['active_input_threads']={spec['id']:paths.get('/synthetic/'+spec['detect'],[None,None])[1] for spec in specs}
  events={}
  for camera_id in camera_ids:
   response=request('/api/events/'+camera_id+'/person/create',{'duration':5,'include_recording':True,'score':1.0})
@@ -117,6 +122,7 @@ print(json.dumps(by_path))
   'mixed_hevc_frames':count==1 or any((s['other_cameras']['synthetic_hevc'].get('process_fps') or 0)>0 for s in samples),
   'mixed_hevc_detector_requests':count==1 or any((s['other_cameras']['synthetic_hevc'].get('detection_fps') or 0)>0 for s in samples),
   'manual_event_created':all(events.values()),
+  'requested_input_threads':threads=='auto' or all(v==threads for v in results['active_input_threads'].values()),
   'requested_decoder':all(value==mode for value in results['active_decoders'].values()),
   'all_archives':all(results['archive_checks'].get(key,{}).get('ok') for key in camera_ids),
   'clip_served':results.get('manual_event_clip',{}).get('status')==200,
