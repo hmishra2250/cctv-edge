@@ -1,0 +1,24 @@
+{
+  "track": "integration",
+  "scope": "full",
+  "kind": "offline-software-checks",
+  "checked_at_utc": "2026-12-20T18:57:48.388626+00:00",
+  "llm_enabled": false,
+  "results": [
+    {
+      "check": "summary-contract",
+      "command": [
+        "node",
+        "--experimental-strip-types",
+        "--test",
+        "lib/event-summary.test.ts"
+      ],
+      "cwd": "apps/web",
+      "log": "summary-contract.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 0.125
+    }
+  ],
+  "status": "passed"
+}

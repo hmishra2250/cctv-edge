@@ -1,5 +1,7 @@
 # Local detection summaries
 
+This is an optional application integration. Run its contract checks separately with `python3 scripts/evaluate.py --track integration --output data/evaluation/integration-001`. The [core CCTV evaluation](evaluation-tracks.md) covers camera and recording behavior independently.
+
 The Events page can summarize the category totals for its currently loaded, filtered records in English and Hindi. Exact category counts stay visible next to the generated text. Records can include repeated detections of the same person or vehicle. A truncated event list produces totals for loaded records only.
 
 The feature works with count-based bilingual text by default. Set `EDGE_LOCAL_SUMMARY=true` in the web server's environment to enable optional llama-server inference. The endpoint is fixed at `http://127.0.0.1:18088/v1/chat/completions`. The web process and llama-server must share a network namespace for that loopback address to work. In a Docker deployment, a model server running only on the host's loopback address is unreachable from the default web container. Keep the default count-based behavior until the deployment has a verified private local connection.

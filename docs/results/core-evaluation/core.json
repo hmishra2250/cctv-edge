@@ -1,0 +1,104 @@
+{
+  "track": "core",
+  "scope": "full",
+  "kind": "offline-software-checks",
+  "checked_at_utc": "2026-12-20T18:57:40.644657+00:00",
+  "llm_enabled": false,
+  "results": [
+    {
+      "check": "planning-recording-events",
+      "command": [
+        "python3.14",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts"
+      ],
+      "cwd": ".",
+      "log": "planning-recording-events.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 4.357
+    },
+    {
+      "check": "configuration-guards",
+      "command": [
+        "python3.14",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests"
+      ],
+      "cwd": ".",
+      "log": "configuration-guards.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 0.503
+    },
+    {
+      "check": "portable-frigate-harness",
+      "command": [
+        "python3.14",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/frigate-smoke"
+      ],
+      "cwd": ".",
+      "log": "portable-frigate-harness.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 0.129
+    },
+    {
+      "check": "web-core",
+      "command": [
+        "node",
+        "--experimental-strip-types",
+        "--test",
+        "lib/backfill-window.test.ts",
+        "lib/cameras.test.ts",
+        "lib/live-stream-url.test.ts",
+        "lib/processing-coverage.test.ts",
+        "lib/review-filter.test.ts",
+        "lib/site-wifi.test.ts",
+        "lib/visible-poll.test.ts"
+      ],
+      "cwd": "apps/web",
+      "log": "web-core.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 0.244
+    },
+    {
+      "check": "web-typecheck",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "apps/web",
+      "log": "web-typecheck.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 0.928
+    },
+    {
+      "check": "web-lint",
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "cwd": "apps/web",
+      "log": "web-lint.log",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_s": 1.534
+    }
+  ],
+  "status": "passed"
+}
