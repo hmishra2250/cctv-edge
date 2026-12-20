@@ -15,6 +15,12 @@ Two isolated runs on an **i7-14700HX** laptop, pinned Frigate 0.17.2, same YOLOv
 
 The GPU's first three polls included skips. In the subsequent twelve polls all five feeds on both configurations processed at least 3 FPS with zero reported skips. These are sampled rates. The GPU detector was 3.1× faster on this run, while CPU had cleaner startup. Neither result establishes sustained throughput, event recall or an N150 camera limit. The runs captured CPU package temperature. No integrated-GPU temperature was reported.
 
+### How much of the exported evidence matched?
+
+The [CPU report](benchmarks/appliance-cpu.json) covers 1,050 frame positions in five 14-second clips. The [Intel graphics report](benchmarks/appliance-gpu.json) covers 1,035 in four 14-second clips and one 13-second clip. **All 2,085 frame positions matched the original synthetic loop in decoded pixels, sequence and relative timestamps from the join point.** Duplicate files share a decode. These are repeated frames from a 90-frame test loop, not 2,085 distinct scenes. The events were manually requested, so this checks the export path only.
+
+The shorter clip matters. Internal frame equality does not guarantee the same captured interval. Require a separate check of wall-clock coverage before and after a real incident, as well as audio, camera-side losses and continuous archive retention. No live cameras or customer media were used.
+
 ## Select a profile
 
 Start with [the hardware probe](hardware-probe.md). Put one profile in the local `.env` file on Linux. Leave the camera list and source roles fixed while changing compute. Keep the same Compose file selection on subsequent starts, stops and replay runs.

@@ -1,0 +1,251 @@
+{
+  "passed": true,
+  "synthetic_only": true,
+  "checks": {
+    "driver_complete": true,
+    "samples_complete": true,
+    "all_clips_match": true,
+    "decoder_healthy": true,
+    "phase_passed": true,
+    "temperature_evidence": true
+  },
+  "scope": "Pixels, frame order and relative timing within five exported event clips from their join points. Does not establish continuous archive completeness, frames before joining, audio preservation, recognition quality or detection of all events.",
+  "decoder": "software",
+  "detector_device": "CPU",
+  "cpu_quota_cores": 2.0,
+  "camera_count": 5,
+  "processing": {
+    "complete": true,
+    "samples": 15,
+    "cameras": [
+      {
+        "camera": "camera_1",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.08
+          },
+          "process_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.05
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.23,
+            "max": 3.1,
+            "median": 1.6
+          }
+        }
+      },
+      {
+        "camera": "camera_2",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.06
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.25,
+            "max": 3.1,
+            "median": 1.7
+          }
+        }
+      },
+      {
+        "camera": "camera_3",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.1
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.24,
+            "max": 3.1,
+            "median": 1.7
+          }
+        }
+      },
+      {
+        "camera": "camera_4",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.06
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.17,
+            "max": 3.1,
+            "median": 1.7
+          }
+        }
+      },
+      {
+        "camera": "camera_5",
+        "complete_samples": 15,
+        "fields": {
+          "camera_fps": {
+            "min": 3.0,
+            "max": 3.09,
+            "median": 3.0
+          },
+          "process_fps": {
+            "min": 3.0,
+            "max": 3.1,
+            "median": 3.06
+          },
+          "skipped_fps": {
+            "min": 0.0,
+            "max": 0.0,
+            "median": 0.0
+          },
+          "detection_fps": {
+            "min": 1.16,
+            "max": 3.0,
+            "median": 1.8
+          }
+        }
+      }
+    ],
+    "median_detector_inference_ms": 26.25,
+    "inference_samples": 15,
+    "minimum_process_fps": 3.0,
+    "maximum_skipped_fps": 0.0,
+    "after_first_three_polls": {
+      "samples": 12,
+      "minimum_process_fps": 3.0,
+      "maximum_skipped_fps": 0.0,
+      "complete": true
+    }
+  },
+  "telemetry": {
+    "elapsed_seconds": 165.04,
+    "phase_passed": true,
+    "cpu_samples": 55,
+    "maximum_cpu_c": 86.0,
+    "gpu_temperature_c": null,
+    "temperature_scope": "CPU samples from this synthetic run. This harness does not log GPU temperature."
+  },
+  "source_frames": 90,
+  "unique_clip_decodes": 1,
+  "clips": [
+    {
+      "camera": "camera_1",
+      "sha256": "c76ee1443261ed13619a79e422d0b9aca3b9e754a5f6b5c772b5e1fe259ee055",
+      "reused_decode": false,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 210,
+      "matching_frames": 210,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_2",
+      "sha256": "c76ee1443261ed13619a79e422d0b9aca3b9e754a5f6b5c772b5e1fe259ee055",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 210,
+      "matching_frames": 210,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_3",
+      "sha256": "c76ee1443261ed13619a79e422d0b9aca3b9e754a5f6b5c772b5e1fe259ee055",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 210,
+      "matching_frames": 210,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_4",
+      "sha256": "c76ee1443261ed13619a79e422d0b9aca3b9e754a5f6b5c772b5e1fe259ee055",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 210,
+      "matching_frames": 210,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    },
+    {
+      "camera": "camera_5",
+      "sha256": "c76ee1443261ed13619a79e422d0b9aca3b9e754a5f6b5c772b5e1fe259ee055",
+      "reused_decode": true,
+      "passed": true,
+      "join_offset_frame": 0,
+      "candidate_offsets": 1,
+      "passing_offsets": 1,
+      "frames": 210,
+      "matching_frames": 210,
+      "maximum_relative_timestamp_error_s": 0.0,
+      "maximum_frame_duration_error_s": 0.0,
+      "dimensions_equal": true,
+      "partial": false
+    }
+  ],
+  "skipped_scope": "skipped_fps values are sampled rates. They cannot be summed into a dropped-frame count."
+}
