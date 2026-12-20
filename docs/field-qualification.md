@@ -4,6 +4,31 @@ Use `scripts/qualify_appliance.py` to combine the existing replay, Frigate stats
 
 A report can pass for its supplied replay, fail an observed condition, or return insufficient evidence. Exit codes are 0, 1 and 2 respectively. It always leaves `customer_release_ready` false because this bounded test cannot establish complete field reliability. The report includes SHA256 digests of evidence and configuration files so later comparisons can identify changed inputs. Inventory and event exports are operator-supplied evidence, without independent attestation of their origin.
 
+## Start on the target Linux machine
+
+From the CCTV repository root, generate the three paired trials in a new private directory. Supply the actual Frigate camera IDs. For an isolated fixture, replace `--cameras front gate` with e.g. `--count 8` only if its streams use `cam_1` through `cam_8`. Change the description and target for each hardware configuration.
+
+```sh
+python3 scripts/prepare_appliance_trials.py --out trial \
+  --machine 'N150 pilot A, 16 GB, 512 GB SSD' --accelerator GPU --fps 3 --cameras front gate
+```
+
+The [setup command](../scripts/prepare_appliance_trials.py) reads Linux inventory and creates three manifests without contacting cameras, starting Frigate, running inference or overwriting an existing directory. Use a new output directory for each comparison. Keep bundles private. Supply these files in the generated layout.
+
+| Directory | Contents to add |
+|---|---|
+| `trial/` | Shared `baseline.yml`, `candidate.yml` with secrets removed, `labels.json`, one `<id>-source.mp4` per camera |
+| Each of `trial/trial-1/` through `trial/trial-3/` | Independent `baseline.jsonl`, `candidate.jsonl`, `baseline-events.json`, `candidate-events.json`, `temperatures.jsonl` and each candidate's `<id>-recording.mp4` |
+
+Follow the capture instructions below, using the pair directory for output paths. For mixed detection rates, edit the `cameras` mapping identically in all three manifests. After replay, from the repository root run
+
+```sh
+python3 scripts/qualify_appliance.py trial/trial-1/trial.json --output trial/trial-1/report.json
+python3 scripts/compare_appliance_trials.py trial/trial-*/trial.json --output trial/comparison.json
+```
+
+On Ubunex, generating three 128-channel manifests passed the inventory check and produced `insufficient_evidence` until supplied with actual replay data. This exercises setup only. The following sections also show how to build a single standalone pair by hand.
+
 ## Prepare a repeatable trial
 
 1. Start with the [appliance pilot](appliance.md) and [isolated stream fixture](streams.md). Use a dedicated test network and scratch recording directory. Record the exact machine, firmware, OS, driver, container image digest, model SHA256, detector backend, decoding preset, detection resolution and FPS, recording codec, bitrate and camera firmware. Save baseline and candidate configuration files with credentials removed.
