@@ -27,13 +27,21 @@ fs.mkdirSync(output, { recursive: true });
     });
     return r.fulfill({json:review?{source:'frigate',events,truncated:true}:{source:'disabled',events:[]}});
   });
-  await page.route('**/api/recordings**',r=>r.fulfill({json:{recordings:[],earliest:null}}));
+  await page.route('**/api/recordings**',r=>{
+    const day=new URL(r.request().url()).searchParams.get('date');
+    return r.fulfill({json:{recordings:[
+      {start:day+' 00:00:00',end:day+' 01:00:00',kind:'continuous',events:[]},
+      {start:day+' 01:05:00',end:day+' 02:00:00',kind:'continuous',events:[]}
+    ],earliest:null}});
+  });
   await page.route('**/api/streams/**',r=>r.fulfill({status:503,body:'Camera offline'}));
   await page.goto(origin);
   assert(page.url().includes('/login'));
   await page.getByLabel('Username').fill(username);await page.getByLabel('Password').fill(password);
   await page.getByRole('button',{name:'Unlock dashboard'}).click();
   await page.getByRole('heading',{name:'16 channels'}).waitFor();
+  await page.locator('.archive-check summary').waitFor();
+  assert.match(await page.locator('.archive-check').textContent(),/01:00:00.*01:05:00/);
   assert.equal(await page.locator('.quality-control .selected').innerText(),'SD sub');
   await page.getByRole('button',{name:'Grid',exact:true}).click();
   await page.getByRole('button',{name:'All',exact:true}).click();
@@ -83,7 +91,7 @@ fs.mkdirSync(output, { recursive: true });
   await page.getByRole('button',{name:'Install on your phone'}).click();
   await page.getByRole('region',{name:'Install CCTV Edge'}).waitFor();
   assert.deepEqual(errors,[]);
-  results.push({engine:useWebkit?'WebKit':'Chromium',device,checks:['login','SD default','16-camera pagination','four-player limit','video error and reconnect','no overflow','disabled events','bounded event grid','overnight and zone filters','partial JSON export','offline banner','install help','offscreen feeds released','no runtime errors']});
+  results.push({engine:useWebkit?'WebKit':'Chromium',device,checks:['login','recording gap','SD default','16-camera pagination','four-player limit','video error and reconnect','no overflow','disabled events','bounded event grid','overnight and zone filters','partial JSON export','offline banner','install help','offscreen feeds released','no runtime errors']});
   await context.close();
  }
  await browser.close();fs.writeFileSync(`${output}/results-${useWebkit?'webkit':'chromium'}.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));

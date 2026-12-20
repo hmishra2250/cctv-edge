@@ -15,6 +15,12 @@ function recordingIndex(channel: number, date: string) {
   const cached = indexCache.get(key);
   if (cached && cached.expires > Date.now()) return cached.value;
 
+  // Limit retained day indexes on small hosts, even when browsing years of history.
+  for (const [oldKey, item] of indexCache) if (item.expires <= Date.now()) indexCache.delete(oldKey);
+  if (indexCache.size >= 32) {
+    const oldest = indexCache.keys().next().value;
+    if (oldest !== undefined) indexCache.delete(oldest);
+  }
   const value = withNvrFinder(async () => ({
     recordings: await findDayRecordings(channel, date),
     earliest: await earliestRecording(channel).catch(() => null),

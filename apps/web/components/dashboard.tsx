@@ -8,6 +8,7 @@ import { LivePlayer } from "@/components/live-player";
 import { EventBrowser, type EdgeEvent } from "@/components/event-browser";
 import { SystemPanel } from "@/components/system-panel";
 import { BackfillPanel } from "@/components/backfill-panel";
+import { recordingCoverage, interiorGaps } from "@/lib/processing-coverage";
 import { visiblePoll } from "@/lib/visible-poll";
 import { apiResponse } from "@/lib/client-api";
 import { zonedClock, zonedDate, zonedSecondOfDay } from "@/lib/time-zone";
@@ -31,19 +32,6 @@ function clock(seconds: number, includeSeconds = false) {
   const minute = Math.floor((safe % 3600) / 60);
   const second = safe % 60;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}${includeSeconds ? `:${String(second).padStart(2, "0")}` : ""}`;
-}
-
-function mergeCoverage(recordings: Recording[]) {
-  const ranges = recordings
-    .map((item) => ({ start: secondsFromTime(item.start), end: secondsFromTime(item.end) }))
-    .sort((a, b) => a.start - b.start);
-  const merged: typeof ranges = [];
-  for (const range of ranges) {
-    const previous = merged[merged.length - 1];
-    if (previous && range.start <= previous.end + 2) previous.end = Math.max(previous.end, range.end);
-    else merged.push({ ...range });
-  }
-  return merged;
 }
 
 function domainFor(granularity: Granularity, playhead: number) {
@@ -163,6 +151,7 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
   }, []);
 
   useEffect(() => {
+    if (view !== "monitor" || layoutMode !== "single") return;
     let active = true;
     let first = true;
     const refresh = (signal: AbortSignal) => {
@@ -188,7 +177,7 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
     };
     const stop = visiblePoll(refresh, date === today ? 30_000 : undefined);
     return () => { active = false; stop(); };
-  }, [cameraId, date, indexRevision, today]);
+  }, [cameraId, date, indexRevision, today, view, layoutMode]);
 
   useEffect(() => {
     let active = true;
@@ -217,7 +206,8 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
     return () => { active = false; stop(); };
   }, [date, eventsDate, view]);
 
-  const coverage = useMemo(() => mergeCoverage(recordings), [recordings]);
+  const coverage = useMemo(() => recordingCoverage(recordings, date), [recordings, date]);
+  const gaps = useMemo(() => interiorGaps(coverage), [coverage]);
   const coverageRef = useRef(coverage);
   coverageRef.current = coverage;
   const nvrEvents = useMemo(() => recordings.filter((item) => item.kind === "event"), [recordings]);
@@ -440,6 +430,12 @@ export function Dashboard({ cameras, today, initialSeconds, timeZone, initialWif
           </div>
           <div className="timeline-ticks" aria-hidden="true">{[0, .25, .5, .75, 1].map((part) => { const second = domain.start + (domain.end - domain.start) * part; return <span key={part}>{clock(second)}</span>; })}</div>
           <div className="timeline-footer"><span><i className="coverage-key" /> Recorded</span><span><i className="event-key" /> NVR motion</span><span><i className="ai-event-key" /> AI event</span><span>{earliest ? `Storage available from ${earliest}` : "Checking retention start"}</span></div>
+          {indexState === "ready" && (gaps.length > 0 || recordings.length >= 5000) && <details className="archive-check">
+            <summary>{gaps.length} interval{gaps.length === 1 ? "" : "s"} of at least one minute between indexed recordings{recordings.length >= 5000 ? " · index may be incomplete" : ""}</summary>
+            <p>Check expected schedules and playback. Motion-only recording can leave normal gaps. Times cover the loaded index between the first and last files.</p>
+            {gaps.slice(0, 5).map(gap => <div key={gap.start}>{clock(gap.start, true)} – {clock(gap.end, true)} · {Math.floor((gap.end-gap.start)/60)} min</div>)}
+            {gaps.length > 5 && <p>Showing the first five intervals.</p>}
+          </details>}
           {(message || starting) && <p className={`timeline-message ${message ? "error-text" : ""}`}>{starting ? "Starting NVR playback…" : message}</p>}
         </section>}
       </div>

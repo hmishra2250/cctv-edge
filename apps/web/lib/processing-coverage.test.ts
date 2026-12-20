@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampRanges, localEpoch, localInput, mergeRanges, rangeSeconds, subtractRanges } from "./processing-coverage.ts";
+import { recordingCoverage, interiorGaps, clampRanges, localEpoch, localInput, mergeRanges, rangeSeconds, subtractRanges } from "./processing-coverage.ts";
 
 test("merges adjacent detector observations without hiding real gaps", () => {
   assert.deepEqual(mergeRanges([
@@ -44,4 +44,22 @@ test("handles daylight-saving changes", () => {
   assert.equal(localInput(localEpoch("2026-03-08T03:30:00", "America/New_York"), "America/New_York"), "2026-03-08T03:30:00");
   assert.equal(localEpoch("2026-07-01T12:00:00", "America/New_York"), Date.UTC(2026, 6, 1, 16) / 1000);
   assert.equal(localEpoch("2026-12-01T12:00:00", "America/New_York"), Date.UTC(2026, 11, 1, 17) / 1000);
+});
+
+test("NVR day coverage clips midnight crossings, tolerates jitter and exposes internal holes", () => {
+  const day = "2026-12-20";
+  const ranges = recordingCoverage([
+    {start: "2026-12-19 23:50:00", end: day+" 00:10:00"},
+    {start: day+" 00:10:02", end: day+" 00:11:00"},
+    {start: day+" 23:59:00", end: "2026-12-21 00:10:00"},
+    {start: day+" 24:61:00", end: "bad"},
+  ], day);
+  assert.deepEqual(ranges, [{start:0,end:660}, {start:86340,end:86400}]);
+  assert.deepEqual(interiorGaps(ranges), [{start:660,end:86340}]);
+});
+
+test("gaps exclude periods before first and after last indexed file", () => {
+  assert.deepEqual(interiorGaps([]), []);
+  assert.deepEqual(interiorGaps([{start:300,end:400}]), []);
+  assert.deepEqual(interiorGaps([{start:0,end:30},{start:89,end:120},{start:180,end:240}]), [{start:120,end:180}]);
 });

@@ -55,3 +55,19 @@ Grouping combines overlapping tracks or gaps up to the threshold to reduce repea
 Detector scores remain uncalibrated. Labels, false-positive filtering and missing tracks can create both false positives and missed incidents. This queue has no automatic notifications, enforcement or evidence deletion. It is a useful review feature for low-cost appliances, with labelled real-site evaluation still required before quoting detection accuracy.
 
 For evaluation, label incidents and normal periods from day/night clips with permission. Measure incident recall, false review candidates per camera/day, time to a usable clip, duplicate workload and missing-camera coverage. Keep exact detector, threshold, schedule, zone and export version with each run. Compare to the existing review workflow before enabling the feature in the web application.
+
+## Find missing or unusable video
+
+The single-camera monitor checks intervals between adjacent recordings in the selected day's loaded NVR index. It shows the first five internal gaps of at least one minute and a count for that date. Two seconds of segment jitter is tolerated. Recording intervals crossing midnight are clipped to the displayed date. The web process caches at most 32 day indexes and stops requesting the hidden timeline on the grid or other pages. A full 5,000-row index may be truncated.
+
+The gap count excludes the period before the first and after the last file. It cannot diagnose a completely offline source, a missing tail or dropped frames inside an indexed file. Index gaps can be expected on motion-only installations. Local clock times are for review and may repeat around daylight-saving changes. Verify playback, the expected schedule, camera clocks and recorder logs before reporting an outage.
+
+For a completed local clip, run the lightweight picture check with FFmpeg and FFprobe installed.
+
+```sh
+python3 scripts/inspect_video.py completed.mp4 --seconds 5 --limit 120
+```
+
+The check decodes up to the requested length, capped at ten minutes, and evaluates 96×54 grayscale samples twice per second without saving frames. It flags long runs with mean luma at most 12 or at least 243 on a 0–255 scale, or mean absolute change no greater than one unit between samples. The first two conditions can indicate a covered camera or glare. The third can catch a frozen feed. The JSON contains approximate clip offsets, a partial-scan flag and review guidance. The offline command is independent of the web player and sends no alerts. Sampling reduces analysis work. FFmpeg still decodes the source.
+
+A local synthetic check of three seconds of moving test video followed by six seconds of black video flagged both darkness and little change from 3.0 to 9.0 seconds. Natural darkness and static scenes can generate the same output. Fast interruptions between samples, dirt on a small area, camera rotation and subtle detail loss can be missed.

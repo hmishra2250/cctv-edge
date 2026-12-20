@@ -132,7 +132,9 @@ export async function findRecordings(channel: number, start: string, end: string
       const count = Math.min(100, limit - recordings.length);
       const batch = await nvrGet(apiPath("findNextFile", { object: handle, count: String(count) }));
       const found = Number(batch.match(/^found=(\d+)/m)?.[1] || 0);
-      recordings.push(...parseItems(batch));
+      const page = parseItems(batch);
+      if (found > 0 && !page.length) throw new Error("Recorder returned an unreadable index page");
+      recordings.push(...page);
       if (found === 0) break;
     }
     return recordings;

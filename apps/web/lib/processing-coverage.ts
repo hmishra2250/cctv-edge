@@ -52,3 +52,20 @@ export function localEpoch(value: string, timeZone: string) {
 export function localInput(epochSeconds: number, timeZone: string) {
   return zonedDateTime(epochSeconds * 1000, timeZone, "T");
 }
+
+// The timeline uses local clock seconds, including clips spanning midnight.
+export function recordingCoverage(items: { start: string; end: string }[], date: string) {
+  function second(value: string) {
+    const match = /^(\d{4}-\d\d-\d\d)[ T]([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.exec(value);
+    if (!match) return NaN;
+    if (match[1] !== date) return match[1] < date ? 0 : 86400;
+    return Number(match[2]) * 3600 + Number(match[3]) * 60 + Number(match[4]);
+  }
+  return mergeRanges(items.map(item => ({start: second(item.start), end: second(item.end)})), 2);
+}
+
+export function interiorGaps(coverage: NumericRange[]) {
+  if (coverage.length < 2) return [];
+  return subtractRanges([{start: coverage[0].start, end: coverage[coverage.length - 1].end}], coverage)
+    .filter(gap => gap.end - gap.start >= 60);
+}
